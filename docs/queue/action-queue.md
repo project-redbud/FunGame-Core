@@ -11,7 +11,9 @@
 
 `Character.Guid` 在进入对局时不是逐局随机值：`GamingQueue.InitCharacters(characters, regenerateGuids)` 在重新生成身份时，按本局 `Seed` 与队列内单调递增的分配序号派生 Guid，同一 `Seed` 且分配顺序一致时得到相同序列。`regenerateGuids: false` 保留角色原有 Guid，但仍会占用对应序号，避免随后分配的身份与已有角色冲突。
 
-运行期新建角色（如召唤物）在首次进入地图（`GameMap.SetCharacterCurrentGrid` / `RemoveCharacter`）或行动顺序表（`AddCharacter`）时，由队列自动分配本局身份并写入 `Character.Guid`；`GamingQueue.AllocateCharacterGuid()` 可供需要提前取得身份的调用方显式使用。`GameMap.Characters`、`Grid.Characters` 与队列内的字典都以角色 Guid 为键，因此身份必须在首次写入这些集合前确定；对已分配身份的角色再次放入地图或队列不会改写 Guid。分配给角色的 Guid 只用于对局内身份与确定性排序，不是跨局持久化主键。
+运行期新建角色（如召唤物）在首次进入地图（`GameMap.SetCharacterCurrentGrid` / `RemoveCharacter`）或行动顺序表（`AddCharacter`）时，由队列自动分配本局身份并写入 `Character.Guid`；`GamingQueue.AssignCharacterIdentity(Character)` 可在进入地图或队列前显式绑定身份，重复调用保持首次结果；`GamingQueue.AllocateCharacterGuid()` 只分配下一个确定性 Guid 值，不写入角色。`GameMap.Characters`、`Grid.Characters` 与队列内的字典都以角色 Guid 为键，因此身份必须在首次写入这些集合前确定；对已分配身份的角色再次放入地图或队列不会改写 Guid。分配给角色的 Guid 用于对局内身份与哈希键，不是跨局持久化主键。
+
+每个角色分配身份时同时取得本局稳定入场序号 `QueueEntryOrder`：AI 全体目标与随机同值兜底、行动规划目标排序与决策同分候选的目标序列比较优先使用该序号，未绑定队列的角色再按 Guid 兜底；因此即使角色持有非派生 Guid，目标顺序仍由队列入场顺序决定。
 
 ## 入队：`AddCharacter(character, hardnessTime, isCheckProtected = true)`
 
@@ -86,6 +88,8 @@
 | `ActionQueueTests.AllocateCharacterGuid_SameSeedProducesFixedSequence` | 同种子分配序列固定且互不重复 |
 | `ActionQueueTests.AddCharacter_AssignsDeterministicIdentityToRuntimeCharacter` | 运行期角色首次入队自动获得同种子确定身份 |
 | `ActionQueueTests.SetCharacterCurrentGrid_AssignsDeterministicIdentityBeforeMapInsertion` | 运行期角色入地图前自动获得身份并作为地图键查找 |
+| `ActionQueueTests.AssignCharacterIdentity_BindsOnceAndConsumesNextOrdinal` | 显式绑定幂等且后续分配不重复 |
+| `AllTargetSelectionTests.AllTargets_OrderUsesQueueEntryOrderInsteadOfGuid` | 全体目标顺序按队列入场序号而非 Guid 排列 |
 | `ActionQueueTests.AddCharacter_ResolvesHardnessConflictWithEpsilon` | 同值硬直 → `1.01` |
 | `ActionQueueTests.NextCharacter_AdvancesTimeUntilHeadIsReady` | 硬直 3 → `TotalTime == 3`，队首出队后队列空 |
 | `ActionQueueTests.NextCharacter_ArchivesPreviousRoundOnNewTurn` | 第 2 次出队时 `Rounds` 出现 `Round == 1` 的快照 |

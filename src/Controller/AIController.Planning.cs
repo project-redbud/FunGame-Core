@@ -84,7 +84,7 @@ namespace FunGame.Core.Controller
             }
             List<DecisionPlan> sorted = [.. plans.OrderByDescending(p => p.Decision.Score).ThenBy(p => p.Decision.ActionType)
                 .ThenBy(p => p.Decision.TargetMoveGrid?.Id).ThenBy(p => p.Decision.SkillToUse?.Id).ThenBy(p => p.Decision.ItemToUse?.Id)
-                .ThenBy(p => p.Target?.Guid).ThenBy(p => p.Center?.Id)];
+                .ThenBy(p => p.Target?.QueueEntryOrder ?? int.MaxValue).ThenBy(p => p.Target?.Guid).ThenBy(p => p.Center?.Id)];
             if (SelectionMode == AISelectionMode.Deterministic) return sorted[0].Decision;
             List<DecisionPlan> near = [.. sorted.Where(p => p.Decision.Score >= sorted[0].Decision.Score - ScoreTolerance)];
             AdjustProbabilitiesBasedOnContext(ref itemWeight, ref skillWeight, ref attackWeight, context.Actor, [.. context.Enemies], [.. context.Allies]);

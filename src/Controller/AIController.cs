@@ -234,7 +234,8 @@ namespace FunGame.Core.Controller
             if (!candidateDecisions.IsEmpty)
             {
                 // ConcurrentBag 的枚举顺序不确定，同分时若无稳定的次级排序键，结果会随调度变化
-                // 因此按「行动类型 → 移动格 → 技能 → 物品 → 目标数」补齐确定性 tie-breaker，保证同种子同局面下选出同一决策
+                // 因此按「行动类型 → 移动格 → 技能 → 物品 → 目标数 → 目标序列 → 目标格序列」补齐确定性 tie-breaker，
+                // 目标序列优先用队列内稳定入场序号比较，不依赖 Guid，保证同种子同局面下选出同一决策
                 bestDecision = candidateDecisions
                     .OrderByDescending(d => d.Score * d.ProbabilityWeight)
                     .ThenBy(d => (int)d.ActionType)
@@ -242,7 +243,10 @@ namespace FunGame.Core.Controller
                     .ThenBy(d => d.SkillToUse?.Id ?? long.MinValue)
                     .ThenBy(d => d.ItemToUse?.Id ?? long.MinValue)
                     .ThenBy(d => d.Targets.Count)
+                    .ThenBy(d => new DecisionTargetsOrder(d.Targets))
                     .ThenBy(d => d.TargetGrids.Count)
+                    .ThenBy(d => new DecisionGridsOrder(d.TargetGrids))
+                    .ThenBy(d => d.CastCenter?.Id ?? long.MinValue)
                     .FirstOrDefault() ?? bestDecision;
                 bestDecision.HasCandidate = true;
                 bestDecision.RequiresValidation = true;
@@ -619,10 +623,10 @@ namespace FunGame.Core.Controller
         {
             List<Character> targets = skill.GetSelectableTargets(character, allEnemys, allTeammates, enemys, teammates);
             if (character.CharacterState == CharacterState.BattleRestricted) targets = [.. targets.Where(c => c == character)];
-            if (skill.SelectAllEnemies || skill.SelectAllTeammates) return [.. targets.OrderBy(c => c.Guid)];
+            if (skill.SelectAllEnemies || skill.SelectAllTeammates) return [.. targets.OrderBy(c => c.QueueEntryOrder).ThenBy(c => c.Guid)];
             int count = skill.RealCanSelectTargetCount(enemys, teammates);
-            // 随机值相同时以 Guid 兜底，保证排序结果确定
-            return [.. targets.OrderBy(o => random.Next()).ThenBy(o => o.Guid).Take(count)];
+            // 随机值相同时优先用队列内稳定入场序号兜底，未绑定队列的角色再按 Guid 兜底
+            return [.. targets.OrderBy(o => random.Next()).ThenBy(o => o.QueueEntryOrder).ThenBy(o => o.Guid).Take(count)];
         }
 
         // 评估普通攻击的价值
@@ -716,6 +720,47 @@ namespace FunGame.Core.Controller
             double value = random.Next(1000);
             value += CalculateTargetValueEvent?.Invoke(target, skill) ?? 0;
             return value;
+        }
+
+        // 比较候选目标序列的稳定入场顺序；未绑定队列的角色再按 Guid 兜底
+        private readonly struct DecisionTargetsOrder : IComparable<DecisionTargetsOrder>
+        {
+            private readonly IReadOnlyList<Character> _targets;
+
+            public DecisionTargetsOrder(IReadOnlyList<Character> targets) => _targets = targets;
+
+            public int CompareTo(DecisionTargetsOrder other)
+            {
+                int shared = Math.Min(_targets.Count, other._targets.Count);
+                for (int index = 0; index < shared; index++)
+                {
+                    Character left = _targets[index];
+                    Character right = other._targets[index];
+                    int comparison = left.QueueEntryOrder.CompareTo(right.QueueEntryOrder);
+                    if (comparison == 0) comparison = left.Guid.CompareTo(right.Guid);
+                    if (comparison != 0) return comparison;
+                }
+                return _targets.Count.CompareTo(other._targets.Count);
+            }
+        }
+
+        // 比较候选目标格序列的 Id 顺序
+        private readonly struct DecisionGridsOrder : IComparable<DecisionGridsOrder>
+        {
+            private readonly IReadOnlyList<Grid> _grids;
+
+            public DecisionGridsOrder(IReadOnlyList<Grid> grids) => _grids = grids;
+
+            public int CompareTo(DecisionGridsOrder other)
+            {
+                int shared = Math.Min(_grids.Count, other._grids.Count);
+                for (int index = 0; index < shared; index++)
+                {
+                    int comparison = _grids[index].Id.CompareTo(other._grids[index].Id);
+                    if (comparison != 0) return comparison;
+                }
+                return _grids.Count.CompareTo(other._grids.Count);
+            }
         }
 
         /// <summary>

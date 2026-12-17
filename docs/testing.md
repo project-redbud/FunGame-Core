@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 559 个运行用例、52 个测试类。包含测试用例的 C# 源文件共 44 个，另有 4 个夹具与辅助文件，共 48 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 561 个运行用例、52 个测试类。包含测试用例的 C# 源文件共 44 个，另有 4 个夹具与辅助文件，共 48 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 22 | 2 | 20 | 223 | 318 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 22 | 2 | 20 | 225 | 320 |
 | [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 6 | 1 | 6 | 62 | 65 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 61 | 81 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 9 | 0 | 19 | 71 | 95 |
-| 合计 | 44 | 4 | 52 | 417 | 559 |
+| 合计 | 44 | 4 | 52 | 419 | 561 |
 
 ## 复核命令
 
@@ -36,11 +36,11 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 
 | 测试类 | 源文件 | 方法数 | 运行用例 |
 | --- | --- | ---: | ---: |
-| `ActionQueueTests` | [ActionQueueTests.cs](../tests/FunGame.Core.Tests.Queue/ActionQueueTests.cs) | 22 | 22 |
+| `ActionQueueTests` | [ActionQueueTests.cs](../tests/FunGame.Core.Tests.Queue/ActionQueueTests.cs) | 23 | 23 |
 | `AIControllerLifecycleTests` | [AIControllerLifecycleTests.cs](../tests/FunGame.Core.Tests.Queue/AIControllerLifecycleTests.cs) | 7 | 9 |
 | `AIDecisionBaselineTests` | [AIDecisionBaselineTests.cs](../tests/FunGame.Core.Tests.Queue/AIDecisionBaselineTests.cs) | 2 | 9 |
 | `AIPlanningTests` | [AIPlanningTests.cs](../tests/FunGame.Core.Tests.Queue/AIPlanningTests.cs) | 9 | 10 |
-| `AllTargetSelectionTests` | [AllTargetSelectionTests.cs](../tests/FunGame.Core.Tests.Queue/AllTargetSelectionTests.cs) | 13 | 24 |
+| `AllTargetSelectionTests` | [AllTargetSelectionTests.cs](../tests/FunGame.Core.Tests.Queue/AllTargetSelectionTests.cs) | 14 | 25 |
 | `BossBattleDecisionTableTests` | [BossBattleDecisionTableTests.cs](../tests/FunGame.Core.Tests.Queue/BossBattleDecisionTableTests.cs) | 5 | 10 |
 | `CastingPlanningOptimizationTests` | [CastingPlanningOptimizationTests.cs](../tests/FunGame.Core.Tests.Queue/CastingPlanningOptimizationTests.cs) | 14 | 24 |
 | `CastTerminationTests` | [CastTerminationTests.cs](../tests/FunGame.Core.Tests.Queue/CastTerminationTests.cs) | 24 | 33 |

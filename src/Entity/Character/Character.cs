@@ -27,6 +27,12 @@ namespace FunGame.Core.Entity
         internal bool QueueIdentityAssigned { get; set; } = false;
 
         /// <summary>
+        /// 在本局队列中的稳定入场序号
+        /// <para>由队列首次分配身份时写入，与 Guid 取值无关，用于需要稳定目标顺序的决策与排序；未绑定队列时为 <see cref="int.MaxValue"/></para>
+        /// </summary>
+        internal int QueueEntryOrder { get; set; } = int.MaxValue;
+
+        /// <summary>
         /// 游戏中的行动顺序表实例，角色入队/初始化时由 GamingQueue 自动赋值，使用时需要判断其是否存在
         /// </summary>
         public IGamingQueue? GamingQueue { get; set; } = null;

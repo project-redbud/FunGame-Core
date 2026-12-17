@@ -143,6 +143,21 @@ public class ActionQueueTests
     }
 
     [Fact]
+    public void AssignCharacterIdentity_BindsOnceAndConsumesNextOrdinal()
+    {
+        MixGamingQueue queue = new(_ => { }, seed: QueueTestHelper.Seed);
+        Character first = QueueTestHelper.NewCharacter("A");
+        Guid firstGuid = queue.AssignCharacterIdentity(first);
+        Assert.Equal(firstGuid, first.Guid);
+        Assert.Equal(firstGuid, queue.AssignCharacterIdentity(first));
+
+        Character second = QueueTestHelper.NewCharacter("B");
+        Guid secondGuid = queue.AssignCharacterIdentity(second);
+        Assert.Equal(secondGuid, second.Guid);
+        Assert.NotEqual(firstGuid, secondGuid);
+    }
+
+    [Fact]
     public void InitActionQueue_SkipsDeadCharacters()
     {
         Character alive = QueueTestHelper.NewCharacter("alive", spd: 200);

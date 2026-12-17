@@ -508,15 +508,26 @@ namespace FunGame.Core.Model.Queue
         #region 队列框架
 
         /// <summary>
-        /// 分配本局内确定性的角色身份
-        /// <para>由本局 <see cref="Seed"/> 与单调递增的分配序号派生：相同种子且分配顺序一致时得到相同的 <see cref="Guid"/>，本局分配的各个身份不重复</para>
-        /// <para>运行期新建角色需在加入地图或行动顺序表前写入 <see cref="Character.Guid"/>，入队后修改会破坏以角色身份为键的集合</para>
+        /// 分配下一个确定性角色身份值
+        /// <para>按本局 <see cref="Seed"/> 与单调递增的分配序号派生 Guid，不写入角色；需要为角色绑定身份并保持首次绑定结果时使用 <see cref="AssignCharacterIdentity"/></para>
         /// </summary>
         /// <returns>本局内唯一的确定性角色 Guid</returns>
         public Guid AllocateCharacterGuid()
         {
             int ordinal = _nextCharacterIdentityOrdinal++;
             return CreateDeterministicGuid(Seed, ordinal);
+        }
+
+        /// <summary>
+        /// 为角色分配并绑定本局确定性身份
+        /// <para>未分配身份时按本局种子与下一分配序号写入 <see cref="Character.Guid"/> 和稳定入场序号；已分配过身份时保持原值并返回当前 Guid</para>
+        /// </summary>
+        /// <param name="character">待绑定身份的角色</param>
+        /// <returns>角色当前的本局 Guid</returns>
+        public Guid AssignCharacterIdentity(Character character)
+        {
+            EnsureCharacterIdentity(character);
+            return character.Guid;
         }
 
         /// <summary>
@@ -527,7 +538,9 @@ namespace FunGame.Core.Model.Queue
         internal void EnsureCharacterIdentity(Character character)
         {
             if (character.QueueIdentityAssigned) return;
-            character.Guid = AllocateCharacterGuid();
+            int ordinal = _nextCharacterIdentityOrdinal++;
+            character.QueueEntryOrder = ordinal;
+            character.Guid = CreateDeterministicGuid(Seed, ordinal);
             character.QueueIdentityAssigned = true;
         }
 
@@ -553,7 +566,9 @@ namespace FunGame.Core.Model.Queue
                 if (regenerateGuids) original.Guid = CreateDeterministicGuid(Seed, ordinal);
                 character.Guid = original.Guid;
                 character.QueueIdentityAssigned = true;
+                character.QueueEntryOrder = ordinal;
                 original.QueueIdentityAssigned = true;
+                original.QueueEntryOrder = ordinal;
                 _original.Add(original.Guid, original);
             }
 
