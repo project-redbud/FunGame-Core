@@ -1,3 +1,5 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
 using FunGame.Core.Api;
 using FunGame.Core.Controller;
 using FunGame.Core.Entity;
@@ -255,6 +257,11 @@ namespace FunGame.Core.Model.Queue
         protected readonly Dictionary<Guid, Character> _original = [];
 
         /// <summary>
+        /// 下一个由 <see cref="AllocateCharacterGuid"/> 分配的角色身份序号
+        /// </summary>
+        private int _nextCharacterIdentityOrdinal = 0;
+
+        /// <summary>
         /// 当前的行动顺序
         /// </summary>
         protected readonly List<Character> _queue = [];
@@ -453,6 +460,7 @@ namespace FunGame.Core.Model.Queue
         public void LoadGameMap(GameMap map)
         {
             _map = map.InitGamingQueue(this);
+            _map.OwningQueue = this;
             _ai?.BindMap(_map);
         }
 
@@ -500,24 +508,52 @@ namespace FunGame.Core.Model.Queue
         #region 队列框架
 
         /// <summary>
+        /// 分配本局内确定性的角色身份
+        /// <para>由本局 <see cref="Seed"/> 与单调递增的分配序号派生：相同种子且分配顺序一致时得到相同的 <see cref="Guid"/>，本局分配的各个身份不重复</para>
+        /// <para>运行期新建角色需在加入地图或行动顺序表前写入 <see cref="Character.Guid"/>，入队后修改会破坏以角色身份为键的集合</para>
+        /// </summary>
+        /// <returns>本局内唯一的确定性角色 Guid</returns>
+        public Guid AllocateCharacterGuid()
+        {
+            int ordinal = _nextCharacterIdentityOrdinal++;
+            return CreateDeterministicGuid(Seed, ordinal);
+        }
+
+        /// <summary>
+        /// 为尚未分配对局身份的角色分配本局确定性身份
+        /// <para>由首次进入地图或行动顺序表的入口自动调用；已由 <see cref="InitCharacters"/> 或先前入口分配过的角色保持不变</para>
+        /// </summary>
+        /// <param name="character">待绑定的角色</param>
+        internal void EnsureCharacterIdentity(Character character)
+        {
+            if (character.QueueIdentityAssigned) return;
+            character.Guid = AllocateCharacterGuid();
+            character.QueueIdentityAssigned = true;
+        }
+
+        /// <summary>
         /// 初始化角色表
         /// </summary>
         /// <param name="characters"></param>
-        /// <param name="regenerateGuids">是否为本场战斗生成新的角色身份</param>
+        /// <param name="regenerateGuids">是否按本局种子为角色派生新的身份；false 时保留原 Guid，但仍占用分配序号</param>
         public void InitCharacters(List<Character> characters, bool regenerateGuids = true)
         {
             // 保存原始的角色信息。用于复活时还原状态
             foreach (Character character in characters)
             {
                 if (character.IsUnit) continue;
+                // 无论是否重新生成都要占用序号，避免随后分配的身份与已有角色冲突
+                int ordinal = _nextCharacterIdentityOrdinal++;
                 // 添加角色引用到所有角色列表
                 _allCharacters.Add(character);
                 // 绑定角色所属队列
                 character.GamingQueue = this;
                 // 复制原始角色对象
                 Character original = character.Copy();
-                if (regenerateGuids) original.Guid = Guid.NewGuid();
+                if (regenerateGuids) original.Guid = CreateDeterministicGuid(Seed, ordinal);
                 character.Guid = original.Guid;
+                character.QueueIdentityAssigned = true;
+                original.QueueIdentityAssigned = true;
                 _original.Add(original.Guid, original);
             }
 
@@ -543,6 +579,28 @@ namespace FunGame.Core.Model.Queue
                     WriteLine($"[ {death} ] 进入复活倒计时：{respawnTime:0.##} {GameplayEquilibriumConstant.InGameTime}！");
                 }
             }
+        }
+
+        /// <summary>
+        /// 由角色身份域标签、本局种子与分配序号派生 Guid
+        /// <para>使用固定哈希算法与显式字节映射，避免跨进程随机化或运行时版本差异改变已有派生结果</para>
+        /// </summary>
+        /// <param name="seed">本局游戏的随机种子</param>
+        /// <param name="ordinal">本局角色身份分配序号</param>
+        /// <returns>确定性角色 Guid</returns>
+        private static Guid CreateDeterministicGuid(int seed, int ordinal)
+        {
+            byte[] input = new byte[12];
+            BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(0, 4), seed);
+            BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(4, 4), ordinal);
+            // 固定域标签 "CHID"，与同一 (Seed, 序号) 上其它可能的派生值隔离
+            BinaryPrimitives.WriteInt32LittleEndian(input.AsSpan(8, 4), 0x44494843);
+            byte[] hash = SHA256.HashData(input);
+            return new Guid(
+                BinaryPrimitives.ReadInt32LittleEndian(hash.AsSpan(0, 4)),
+                BinaryPrimitives.ReadInt16LittleEndian(hash.AsSpan(4, 2)),
+                BinaryPrimitives.ReadInt16LittleEndian(hash.AsSpan(6, 2)),
+                hash[8], hash[9], hash[10], hash[11], hash[12], hash[13], hash[14], hash[15]);
         }
 
         /// <summary>
@@ -638,6 +696,7 @@ namespace FunGame.Core.Model.Queue
         /// <param name="isCheckProtected"></param>
         public void AddCharacter(Character character, double hardnessTime, bool isCheckProtected = true)
         {
+            EnsureCharacterIdentity(character);
             // 新角色及召唤物拥有明确的初始预算，提交申请时不会临时补点
             if (!_decisionPoints.ContainsKey(character)) _decisionPoints[character] = CreateInitialDecisionPoints();
             // 角色入队时绑定所属队列

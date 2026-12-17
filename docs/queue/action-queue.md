@@ -7,6 +7,12 @@
 
 顺序表不是「轮次表」，而是**一条按剩余硬直升序的队列**：谁的时间先到 0，谁先动；没人到 0 就推进时间。
 
+## 角色身份：`AllocateCharacterGuid()` / `InitCharacters()`
+
+`Character.Guid` 在进入对局时不是逐局随机值：`GamingQueue.InitCharacters(characters, regenerateGuids)` 在重新生成身份时，按本局 `Seed` 与队列内单调递增的分配序号派生 Guid，同一 `Seed` 且分配顺序一致时得到相同序列。`regenerateGuids: false` 保留角色原有 Guid，但仍会占用对应序号，避免随后分配的身份与已有角色冲突。
+
+运行期新建角色（如召唤物）在首次进入地图（`GameMap.SetCharacterCurrentGrid` / `RemoveCharacter`）或行动顺序表（`AddCharacter`）时，由队列自动分配本局身份并写入 `Character.Guid`；`GamingQueue.AllocateCharacterGuid()` 可供需要提前取得身份的调用方显式使用。`GameMap.Characters`、`Grid.Characters` 与队列内的字典都以角色 Guid 为键，因此身份必须在首次写入这些集合前确定；对已分配身份的角色再次放入地图或队列不会改写 Guid。分配给角色的 Guid 只用于对局内身份与确定性排序，不是跨局持久化主键。
+
 ## 入队：`AddCharacter(character, hardnessTime, isCheckProtected = true)`
 
 `GamingQueue.cs:636 AddCharacter()` 的完整副作用，逐条都有人踩过：
@@ -74,6 +80,12 @@
 | 用例 | 断言要点 |
 | --- | --- |
 | `ActionQueueTests.InitActionQueue_OrdersBySpeedDescending` | 速度降序 + 硬直 `0 / .1 / .2 / .3` |
+| `ActionQueueTests.InitCharacters_SameSeedDerivesSameCharacterGuids` | 同种子同列表得到相同 Guid 序列，且与 `Original` 键一致 |
+| `ActionQueueTests.InitCharacters_DifferentSeedDerivesDifferentCharacterGuids` | 不同种子派生不同 Guid |
+| `ActionQueueTests.InitCharacters_WithoutGuidRegenerationPreservesGuidAndConsumesOrdinal` | 保留原 Guid 且后续分配序号不冲突 |
+| `ActionQueueTests.AllocateCharacterGuid_SameSeedProducesFixedSequence` | 同种子分配序列固定且互不重复 |
+| `ActionQueueTests.AddCharacter_AssignsDeterministicIdentityToRuntimeCharacter` | 运行期角色首次入队自动获得同种子确定身份 |
+| `ActionQueueTests.SetCharacterCurrentGrid_AssignsDeterministicIdentityBeforeMapInsertion` | 运行期角色入地图前自动获得身份并作为地图键查找 |
 | `ActionQueueTests.AddCharacter_ResolvesHardnessConflictWithEpsilon` | 同值硬直 → `1.01` |
 | `ActionQueueTests.NextCharacter_AdvancesTimeUntilHeadIsReady` | 硬直 3 → `TotalTime == 3`，队首出队后队列空 |
 | `ActionQueueTests.NextCharacter_ArchivesPreviousRoundOnNewTurn` | 第 2 次出队时 `Rounds` 出现 `Round == 1` 的快照 |
