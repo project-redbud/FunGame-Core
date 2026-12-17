@@ -180,8 +180,8 @@ namespace FunGame.Core.Model
             if (!selectAll && count <= 0) return [];
             List<(Character, List<Character>)> plans = [];
             foreach (Character target in OrderTargets(context, legal.Intersect(RelatedTargets(context, selector)), selector))
-                plans.Add((target, selectAll ? [.. legal.OrderBy(c => c.Guid)] :
-                    [target, .. legal.Where(c => c != target).OrderBy(c => c.Guid).Take(count - 1)]));
+                plans.Add((target, selectAll ? [.. legal.OrderBy(c => c.QueueEntryOrder).ThenBy(c => c.Guid)] :
+                    [target, .. legal.Where(c => c != target).OrderBy(c => c.QueueEntryOrder).ThenBy(c => c.Guid).Take(count - 1)]));
             return plans;
         }
 
@@ -258,7 +258,7 @@ namespace FunGame.Core.Model
             {
                 "nearest" => context.Queue.Map?.GetCharacterCurrentGrid(context.Actor) is Grid origin && context.Queue.Map.GetCharacterCurrentGrid(c) is Grid grid ? GameMap.CalculateManhattanDistance(origin, grid) : 0,
                 "highestHpRatio" => -HpRatio(c), _ => HpRatio(c)
-            }).ThenBy(c => c.Guid);
+            }).ThenBy(c => c.QueueEntryOrder).ThenBy(c => c.Guid);
 
         private static double HpRatio(Character actor) => actor.MaxHP > 0 ? actor.HP / actor.MaxHP : 0;
 

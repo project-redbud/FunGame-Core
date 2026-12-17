@@ -1,6 +1,7 @@
 using FunGame.Core.Entity;
 using FunGame.Core.Interface.Base;
 using FunGame.Core.Model.EffectContext;
+using FunGame.Core.Model.Queue;
 
 namespace FunGame.Core.Model.Framework
 {
@@ -57,7 +58,12 @@ namespace FunGame.Core.Model.Framework
         public Dictionary<(int x, int y, int z), Grid> GridsByCoordinate { get; } = [];
 
         /// <summary>
-        /// 角色集
+        /// 所属游戏队列；由 <see cref="GamingQueue.LoadGameMap"/> 绑定
+        /// </summary>
+        internal GamingQueue? OwningQueue { get; set; }
+
+        /// <summary>
+        /// 此地图的角色位置表
         /// </summary>
         public Dictionary<Character, Grid> Characters { get; } = [];
 
@@ -172,6 +178,7 @@ namespace FunGame.Core.Model.Framework
         /// <returns></returns>
         public bool SetCharacterCurrentGrid(Character character, Grid target)
         {
+            OwningQueue?.EnsureCharacterIdentity(character);
             Grid? current = GetCharacterCurrentGrid(character);
             if (current != null)
             {
@@ -195,6 +202,7 @@ namespace FunGame.Core.Model.Framework
         /// <returns></returns>
         public void RemoveCharacter(Character character)
         {
+            OwningQueue?.EnsureCharacterIdentity(character);
             Grid? current = GetCharacterCurrentGrid(character);
             if (current != null)
             {

@@ -41,6 +41,123 @@ public class ActionQueueTests
     }
 
     [Fact]
+    public void InitCharacters_SameSeedDerivesSameCharacterGuids()
+    {
+        static (Guid[] Guids, MixGamingQueue Queue) Create(int seed)
+        {
+            List<Character> characters = QueueTestHelper.NewCharacters("A", "B", "C", "D");
+            MixGamingQueue queue = new(characters, _ => { }, seed: seed);
+            return ([.. characters.Select(c => c.Guid)], queue);
+        }
+
+        (Guid[] firstGuids, MixGamingQueue firstQueue) = Create(20261114);
+        (Guid[] secondGuids, MixGamingQueue secondQueue) = Create(20261114);
+
+        Assert.Equal<IEnumerable<Guid>>(firstGuids, secondGuids);
+        Assert.Equal(4, firstGuids.Distinct().Count());
+        Assert.All(firstGuids, guid => Assert.True(firstQueue.Original.ContainsKey(guid)));
+        Assert.All(secondGuids, guid => Assert.True(secondQueue.Original.ContainsKey(guid)));
+    }
+
+    [Fact]
+    public void InitCharacters_DifferentSeedDerivesDifferentCharacterGuids()
+    {
+        List<Character> firstCharacters = QueueTestHelper.NewCharacters("A", "B", "C", "D");
+        List<Character> secondCharacters = QueueTestHelper.NewCharacters("A", "B", "C", "D");
+        MixGamingQueue first = new(firstCharacters, _ => { }, seed: 20261114);
+        MixGamingQueue second = new(secondCharacters, _ => { }, seed: 20261115);
+
+        for (int index = 0; index < firstCharacters.Count; index++)
+            Assert.NotEqual(firstCharacters[index].Guid, secondCharacters[index].Guid);
+    }
+
+    [Fact]
+    public void InitCharacters_WithoutGuidRegenerationPreservesGuidAndConsumesOrdinal()
+    {
+        List<Character> generatedCharacters = QueueTestHelper.NewCharacters("A", "B");
+        MixGamingQueue generated = new(generatedCharacters, _ => { }, seed: QueueTestHelper.Seed);
+        Guid[] generatedGuids = [.. generatedCharacters.Select(c => c.Guid)];
+
+        List<Character> preservedCharacters = QueueTestHelper.NewCharacters("C", "D");
+        for (int index = 0; index < preservedCharacters.Count; index++) preservedCharacters[index].Guid = generatedGuids[index];
+        MixGamingQueue preserved = new(_ => { }, seed: QueueTestHelper.Seed);
+        preserved.InitCharacters(preservedCharacters, regenerateGuids: false);
+
+        Assert.Equal<IEnumerable<Guid>>(generatedGuids, preservedCharacters.Select(c => c.Guid));
+        Guid nextGenerated = generated.AllocateCharacterGuid();
+        Guid nextPreserved = preserved.AllocateCharacterGuid();
+        Assert.Equal(nextGenerated, nextPreserved);
+        Assert.DoesNotContain(nextGenerated, generatedGuids);
+    }
+
+    [Fact]
+    public void AllocateCharacterGuid_SameSeedProducesFixedSequence()
+    {
+        static Guid[] Allocate(int seed)
+        {
+            MixGamingQueue queue = new(_ => { }, seed: seed);
+            return [queue.AllocateCharacterGuid(), queue.AllocateCharacterGuid(), queue.AllocateCharacterGuid()];
+        }
+
+        Guid[] first = Allocate(QueueTestHelper.Seed);
+        Guid[] second = Allocate(QueueTestHelper.Seed);
+
+        Assert.Equal<IEnumerable<Guid>>(first, second);
+        Assert.Equal(3, first.Distinct().Count());
+        // 固定跨进程派生结果，防止改用带进程随机化的哈希或随机源
+        Assert.Equal(Guid.Parse("77ebb48a-b334-15f9-dcd0-f5edc545aecf"), first[0]);
+    }
+
+    [Fact]
+    public void AddCharacter_AssignsDeterministicIdentityToRuntimeCharacter()
+    {
+        static Guid AddRuntimeCharacter()
+        {
+            List<Character> characters = QueueTestHelper.NewCharacters("A", "B");
+            MixGamingQueue queue = new(characters, _ => { }, seed: QueueTestHelper.Seed);
+            Character runtime = QueueTestHelper.NewCharacter("runtime");
+            queue.AddCharacter(runtime, 1, false);
+            Assert.True(queue.HardnessTime.ContainsKey(runtime));
+            Assert.DoesNotContain(runtime.Guid, characters.Select(c => c.Guid));
+            return runtime.Guid;
+        }
+
+        Assert.Equal(AddRuntimeCharacter(), AddRuntimeCharacter());
+    }
+
+    [Fact]
+    public void SetCharacterCurrentGrid_AssignsDeterministicIdentityBeforeMapInsertion()
+    {
+        static Guid PlaceRuntimeCharacter()
+        {
+            BattleFixture fixture = new(mapMode: true);
+            Character runtime = QueueTestHelper.NewCharacter("runtime");
+            Grid target = fixture.Queue.Map![3, 0]!;
+            fixture.Queue.Map.SetCharacterCurrentGrid(runtime, target);
+            Assert.Same(target, fixture.Queue.Map.GetCharacterCurrentGrid(runtime));
+            Assert.DoesNotContain(runtime.Guid, fixture.Queue.AllCharacters.Select(c => c.Guid));
+            return runtime.Guid;
+        }
+
+        Assert.Equal(PlaceRuntimeCharacter(), PlaceRuntimeCharacter());
+    }
+
+    [Fact]
+    public void AssignCharacterIdentity_BindsOnceAndConsumesNextOrdinal()
+    {
+        MixGamingQueue queue = new(_ => { }, seed: QueueTestHelper.Seed);
+        Character first = QueueTestHelper.NewCharacter("A");
+        Guid firstGuid = queue.AssignCharacterIdentity(first);
+        Assert.Equal(firstGuid, first.Guid);
+        Assert.Equal(firstGuid, queue.AssignCharacterIdentity(first));
+
+        Character second = QueueTestHelper.NewCharacter("B");
+        Guid secondGuid = queue.AssignCharacterIdentity(second);
+        Assert.Equal(secondGuid, second.Guid);
+        Assert.NotEqual(firstGuid, secondGuid);
+    }
+
+    [Fact]
     public void InitActionQueue_SkipsDeadCharacters()
     {
         Character alive = QueueTestHelper.NewCharacter("alive", spd: 200);

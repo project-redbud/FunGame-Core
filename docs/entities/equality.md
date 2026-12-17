@@ -34,6 +34,7 @@ public abstract class BaseEntity : IBaseEntity
 > **`Guid` 的默认值**：`Character` / `Item` / `Skill` 的构造函数都填了 `Guid.NewGuid()`，
 > 所以新实例天然唯一；但 `BaseEntity.Guid` 本身默认是 `Guid.Empty`，
 > 手工 `new Character { Guid = Guid.Empty }` 造两个，它们会**相等**。
+> 参与对局时，`GamingQueue.InitCharacters` 会按本局 `Seed` 与分配序号派生角色 Guid；运行期新建角色在首次进入地图或行动顺序表时由队列自动分配身份（也可显式调用 `GamingQueue.AllocateCharacterGuid()`），因此相同种子与分配顺序下的角色身份及其排序保持确定。
 
 ## 坑
 

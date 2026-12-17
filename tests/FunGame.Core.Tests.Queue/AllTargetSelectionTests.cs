@@ -6,11 +6,42 @@ using FunGame.Core.Model;
 using FunGame.Core.Model.DecisionTable;
 using FunGame.Core.Model.Framework;
 using FunGame.Core.Model.EffectContext;
+using FunGame.Core.Model.Queue;
 
 namespace FunGame.Core.Tests.Queue;
 
 public class AllTargetSelectionTests
 {
+    [Fact]
+    public void AllTargets_OrderUsesQueueEntryOrderInsteadOfGuid()
+    {
+        static List<string> SelectOrder(params Guid[] guids)
+        {
+            List<Character> characters = QueueTestHelper.NewCharacters("A", "B", "C", "D");
+            for (int index = 0; index < characters.Count; index++) characters[index].Guid = guids[index];
+            MixGamingQueue queue = new(_ => { }, seed: QueueTestHelper.Seed);
+            queue.InitCharacters(characters, regenerateGuids: false);
+            Skill skill = new TestSkill(SkillType.Skill)
+            {
+                Name = "all", Level = 1, HardnessTime = 5, CastTime = 3, EPCost = 0,
+                SelectAllEnemies = true, SelectAllTeammates = true, CanSelectEnemy = true, CanSelectTeammate = true, CanSelectSelf = true
+            };
+            skill.GamingQueue = queue;
+            characters[0].Skills.Add(skill);
+            foreach (Character character in characters) queue.AddCharacter(character, 0, false);
+            queue.CharacterDecisionPoints[characters[0]].CurrentDecisionPoints = 5;
+            AIController ai = new(queue, null) { SelectionMode = AISelectionMode.Legacy };
+            List<Character> enemies = [.. characters.Skip(1)];
+            AIDecision decision = ai.DecideAIAction(characters[0], queue.CharacterDecisionPoints[characters[0]], null, [],
+                [skill], [], enemies, [], enemies, [], 0, 1, 0);
+            Assert.True(decision.HasCandidate);
+            return [.. decision.Targets.Select(c => c.Name)];
+        }
+
+        Guid[] ascending = [new Guid(1, 0, 0, new byte[8]), new Guid(2, 0, 0, new byte[8]), new Guid(3, 0, 0, new byte[8]), new Guid(4, 0, 0, new byte[8])];
+        Assert.Equal(SelectOrder(ascending), SelectOrder([.. ascending.Reverse()]));
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(false, true)]

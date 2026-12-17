@@ -21,6 +21,18 @@ namespace FunGame.Core.Entity
         public override Guid Guid { get; set; } = Guid.NewGuid();
 
         /// <summary>
+        /// 是否已由所属队列分配对局内身份
+        /// <para>首次进入地图或行动顺序表时，尚未分配身份的运行期新角色会补分本局身份；复制不继承此标记</para>
+        /// </summary>
+        internal bool QueueIdentityAssigned { get; set; } = false;
+
+        /// <summary>
+        /// 在本局队列中的稳定入场序号
+        /// <para>由队列首次分配身份时写入，与 Guid 取值无关，用于需要稳定目标顺序的决策与排序；未绑定队列时为 <see cref="int.MaxValue"/></para>
+        /// </summary>
+        internal int QueueEntryOrder { get; set; } = int.MaxValue;
+
+        /// <summary>
         /// 游戏中的行动顺序表实例，角色入队/初始化时由 GamingQueue 自动赋值，使用时需要判断其是否存在
         /// </summary>
         public IGamingQueue? GamingQueue { get; set; } = null;
