@@ -2,7 +2,7 @@
 
 > **面向**：要改 `src/Model/Queue/`、`Model/Framework/DecisionPoints.cs` 的开发者。
 > **规则本身**（怎么玩）见文档站：[回合制系统](https://project-redbud.github.io/guide/turn-based)、[行动顺序表](https://project-redbud.github.io/guide/action-queue)。
-> **测试**：[`tests/FunGame.Core.Tests.Queue`](../../tests/FunGame.Core.Tests.Queue)（320 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Queue`](../../tests/FunGame.Core.Tests.Queue)（322 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -61,6 +61,7 @@ TimeLapse()                      以队首硬直为单位推进全场：回复�
 | 测试类 | 守什么 |
 | --- | --- |
 | `ActionQueueTests` | 速度排序、硬直插入与冲突、角色身份的种子派生、`TimeLapse`、`ProcessTurn` 嵌套与返回值、事件接管 |
+| `HookContextMapTests` | 死亡格与致死伤害快照、协同行动上下文的申请信息与动作帧 |
 | `DecisionPointsTests` | 配额/成本/临时配额/协同扣点的精确数值 |
 | `DecisionPointsRecoveryTests` | 上限增长、状态相关基础回复、额外回复及上下界、吟唱与预释放跳过回复 |
 | `TeamQueueTests` | 队伍注册、召唤物归属主人队伍、回合记录里的 `TeamMap` |

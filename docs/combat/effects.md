@@ -44,6 +44,28 @@
 
 同一 options 顺序处理不同施法者或目标时，框架会重建上下文。复用同一施法者和目标的 options 会共享上下文及调试记录，独立或嵌套结算应新建 options。
 
+## 上下文来源字段与动作帧
+
+`HookContext` 提供 `Frame`（`ActionFrame?`）只读快照：`Round`、`TotalTime`、`TurnActor`、`ActionType`、`Skill`、`Item`、`Targets`、`ChainActionRequestId`、`ActionIndex`。
+
+- 队列为 null（局外）时 `Frame` 为 null；有队列时默认取构造时的 `CurrentAction`，没有当前操作则动作字段为默认值；
+- `OnCharacterActionStart` 在操作记录创建前触发，目标列表为空、`ActionIndex = 0`；协同行动开始由申请快照填充 `TurnActor`/`Skill`/`Item`/`Targets`/`ChainActionRequestId`/`ActionIndex`；
+- `OnCharacterDecisionCompleted` 回填本回合该角色最近一条操作记录；主动结束回合、放弃行动补 `ActionType` 并按角色填充 `TurnActor`，没有对应记录时 `ActionIndex = 0`；
+- `TurnActor` 普通行动为行动者，协同行动为回合归属角色；`Frame.ActionType` 取操作记录的实际类型（例如战技为 `CastSkill`），`ActionContext.ActionType` 保留决策动作类型。
+
+伤害、护盾、生命偷取、治疗与死亡上下文补充来源快照：
+
+| 上下文 | 新增字段 | 填充来源 |
+| --- | --- | --- |
+| `DamageContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`IsMagicSkill`、`TriggerEffectsEnabled` | 每次 `GetDamageContext` 与伤害事件上下文刷新；`Effect.DamageToEnemy` 写 `SourceEffect = this` 与 `SourceItem = Skill?.Item` |
+| `ShieldContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`IsNormalAttack` | `DamageToEnemy` 的各护盾结算点 |
+| `LifestealContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`IsNormalAttack`、`DamageType`、`MagicType` | 伤害应用阶段 |
+| `HealContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`SourceKind` | `HealToTarget` 的 `skill` 形参与特效入口；生命偷取路径标 `Lifesteal`，有技能时按 `skill.Item` 区分 `Skill`/`Item`，无技能但有来源特效时记 `Effect` |
+| `DeathContext` | `DeathGrid`、`DeathTime`、`KillingBlow` | 死亡结算与同队反补事件上下文；`KillingBlow` 取死亡前最近一次有效伤害，死亡处理后清除，复活时也清除 |
+| `ActionContext` | `Skill`、`Item`、`Targets`、`TurnActor`、`ChainActionRequestId`、`ActionIndex` | 按操作记录回填；没有对应记录时 `ActionIndex = 0` |
+
+`HealToTarget` 公开签名不变；队列内部重载额外接收来源分类与来源特效。直接调用队列公开入口且未提供技能或来源特效时，对应来源字段保持 null 或 `HealSourceKind.Unknown`。同队反补的死亡结算事件上下文同样带有 `KillingBlow`。
+
 ## 挂载与去重
 
 - `Effect.AddToCharacter(target)`：加进 `Character.Effects`（`HashSet`），**只有首次加入**才触发 `OnEffectGained`；
@@ -87,3 +109,5 @@
 | `DispelFlags_FollowDispelType` | 弱/强/临时驱散标志的派生规则 |
 | `IsInEffect_FollowsSkillLevelAndTemporaryDispel` | `Level > 0 && !IsBeingTemporaryDispelled` |
 | `DamageCalculationTests.EffectHooks_*` | 钩子介入位置与 `TriggerEffects` 开关 |
+| `HookContextTests` | 伤害/护盾/偷取/治疗/死亡上下文来源、动作上下文与动作帧 |
+| `HookContextMapTests` | 死亡格、死亡前最近有效伤害、协同行动上下文与动作帧 |

@@ -18,5 +18,11 @@ namespace FunGame.Core.Model.EffectContext
         /// 触发钩子/事件的主角色
         /// </summary>
         public Character? Trigger { get; } = trigger;
+
+        /// <summary>
+        /// 事件发生时的动作帧快照；局外场景（<see cref="Queue"/> 为 null）时为 null
+        /// <para>默认取构造时的队列当前操作记录；行动开始、决策完成等尚无或已清空操作记录的节点由队列显式覆盖</para>
+        /// </summary>
+        public ActionFrame? Frame { get; internal set; } = queue is null ? null : ActionFrame.Create(queue);
     }
 }

@@ -68,7 +68,7 @@ namespace FunGame.Core.Model.Queue
             {
                 character.Items.Remove(item);
             }
-            OnCharacterUseItemEvent(new ItemUseContext(this, character, dp) { Item = item, Skill = skill, Targets = targets });
+            OnCharacterUseItemEvent(CreateItemUseContext(character, dp, item, skill, targets));
 
             skill.OnSkillCasting(this, character, targets, grids);
 

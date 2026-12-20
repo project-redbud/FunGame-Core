@@ -392,6 +392,11 @@ namespace FunGame.Core.Model.Queue
         protected ActionRecord? _currentAction = null;
 
         /// <summary>
+        /// 各角色最近一次有效伤害的来源快照，用于死亡上下文记录致死来源
+        /// </summary>
+        private readonly Dictionary<Character, KillingBlow> _lastEffectiveDamages = [];
+
+        /// <summary>
         /// 回合记录外发通道
         /// </summary>
         private IRoundRecordSink? _roundRecordSink = null;
@@ -1645,7 +1650,9 @@ namespace FunGame.Core.Model.Queue
 
                     realGrid = _map?.GetCharacterCurrentGrid(character);
 
-                    ActionContext actionStartCtx = new(this, character, dp) { ActionType = type };
+                    Character? startTurnActor = type == CharacterActionType.CastSkill ? chainCast?.Request.TurnActor ?? character : character;
+                    Guid? startChainActionRequestId = type == CharacterActionType.CastSkill ? chainCast?.Request.Id : null;
+                    ActionContext actionStartCtx = CreateActionContext(character, dp, type, turnActor: startTurnActor, chainActionRequestId: startChainActionRequestId);
                     TriggerOnCharacterActionStart(character, actionStartCtx);
                     if (type != CharacterActionType.Move && RejectInvalidAIDecision(character, dp, aiDecision, rejectedRules)) { moved = false; continue; }
                     if (ConsumeCastFailure(character, out failureHardness))
@@ -1707,7 +1714,7 @@ namespace FunGame.Core.Model.Queue
                             decided = true;
                             endTurn = true;
                             WriteLine($"[ {character} ] 结束了回合！");
-                            OnCharacterDoNothingEvent(new ActionContext(this, character, dp));
+                            OnCharacterDoNothingEvent(CreateActionContext(character, dp, CharacterActionType.EndTurn, turnActor: character));
                         }
                     }
                     else if (type == CharacterActionType.NormalAttack)
@@ -2232,7 +2239,7 @@ namespace FunGame.Core.Model.Queue
                         decided = true;
                         endTurn = true;
                         WriteLine($"[ {character} ] 结束了回合！");
-                        OnCharacterDoNothingEvent(new ActionContext(this, character, dp));
+                        OnCharacterDoNothingEvent(CreateActionContext(character, dp, type, turnActor: character));
                     }
                     else
                     {
@@ -2268,14 +2275,16 @@ namespace FunGame.Core.Model.Queue
                 {
                     endTurn = true;
                     WriteLine($"[ {character} ] 放弃了行动！");
-                    OnCharacterGiveUpEvent(new ActionContext(this, character, dp));
+                    OnCharacterGiveUpEvent(CreateActionContext(character, dp, type, turnActor: character));
                 }
 
                 if (character.CharacterState != CharacterState.Casting) dp.ActionsHardnessTime.Add(baseTime);
 
-                OnCharacterActionTakenEvent(new ActionContext(this, character, dp) { ActionType = type, Record = LastRound.Snapshot() });
+                ActionContext actionTakenEventCtx = CreateActionContext(character, dp, type, _currentAction, character);
+                actionTakenEventCtx.Record = LastRound.Snapshot();
+                OnCharacterActionTakenEvent(actionTakenEventCtx);
 
-                ActionContext actionTakenCtx = new(this, character, dp) { ActionType = type };
+                ActionContext actionTakenCtx = CreateActionContext(character, dp, type, _currentAction, character);
                 TriggerOnCharacterActionTaken(character, actionTakenCtx);
 
                 if (!AfterCharacterAction(character, type))
@@ -2337,8 +2346,11 @@ namespace FunGame.Core.Model.Queue
             }
 
             AfterCharacterDecision(character, dp);
-            OnCharacterDecisionCompletedEvent(new ActionContext(this, character, dp) { Record = LastRound.Snapshot() });
-            TriggerOnCharacterDecisionCompleted(character, dp);
+            ActionRecord? lastAction = GetLastActionRecord(character);
+            ActionContext decisionCompletedCtx = CreateActionContext(character, dp, lastAction?.ActionType ?? CharacterActionType.None, lastAction, character);
+            decisionCompletedCtx.Record = LastRound.Snapshot();
+            OnCharacterDecisionCompletedEvent(decisionCompletedCtx);
+            TriggerOnCharacterDecisionCompleted(character, decisionCompletedCtx);
 
             // 统一在回合结束时处理角色的死亡
             ProcessCharacterDeath();
@@ -2702,11 +2714,18 @@ namespace FunGame.Core.Model.Queue
         /// </summary>
         private DamageContext GetDamageContext(DamageCalculationOptions options, Character actor, Character enemy)
         {
-            if (options.Context is DamageContext ctx && ReferenceEquals(ctx.Trigger, actor) && ReferenceEquals(ctx.Enemy, enemy))
+            DamageContext ctx;
+            if (options.Context is DamageContext existing && ReferenceEquals(existing.Trigger, actor) && ReferenceEquals(existing.Enemy, enemy))
             {
-                return ctx;
+                ctx = existing;
             }
-            return options.Context = new DamageContext(this, actor, enemy);
+            else
+            {
+                ctx = options.Context = new DamageContext(this, actor, enemy);
+            }
+            // 复用同一结算快照时按当前选项刷新来源字段，避免跨目标或嵌套结算保留旧值
+            FillDamageSource(ctx, options);
+            return ctx;
         }
 
         /// <summary>
@@ -2849,6 +2868,7 @@ namespace FunGame.Core.Model.Queue
                         // 在护盾结算前，特效可以有自己的逻辑
                         bool change = false;
                         ShieldContext beforeShieldCtx = new(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, Message = shieldMsg };
+                        FillDamageSource(beforeShieldCtx, options, isNormalAttack);
                         foreach (Effect effect in EffectsOf(actor, enemy))
                         {
                             FireEffect(effect, nameof(Effect.BeforeShieldCalculation), e =>
@@ -2899,11 +2919,15 @@ namespace FunGame.Core.Model.Queue
                                     {
                                         WriteLine($"[ {enemy} ] 发动了 [ {effect.Skill.Name} ] 的护盾效果，抵消了 {effectShield:0.##} 点{damageTypeString}，护盾已破碎！");
                                         remain -= effectShield;
-                                        remain = TriggerOnShieldBroken(actor, enemy, new ShieldContext(this, enemy, actor) { ShieldEffect = effect, OverFlowing = remain }, remain);
+                                        ShieldContext effectBrokenCtx = new(this, enemy, actor) { ShieldEffect = effect, OverFlowing = remain };
+                                        FillDamageSource(effectBrokenCtx, options, isNormalAttack);
+                                        remain = TriggerOnShieldBroken(actor, enemy, effectBrokenCtx, remain);
                                     }
                                     if (remain <= 0)
                                     {
-                                        TriggerOnShieldNeutralizeDamage(actor, enemy, new ShieldContext(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = ShieldType.Effect });
+                                        ShieldContext effectNeutralizedCtx = new(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = ShieldType.Effect };
+                                        FillDamageSource(effectNeutralizedCtx, options, isNormalAttack);
+                                        TriggerOnShieldNeutralizeDamage(actor, enemy, effectNeutralizedCtx);
                                         break;
                                     }
                                 }
@@ -2925,7 +2949,9 @@ namespace FunGame.Core.Model.Queue
                                         WriteLine($"[ {enemy} ] 的{shieldTypeString}护盾抵消了 {remain:0.##} 点{damageTypeString}！");
                                         enemy.Shield[isMagicDamage, magicType] -= remain;
                                         remain = 0;
-                                        TriggerOnShieldNeutralizeDamage(actor, enemy, new ShieldContext(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = shieldType });
+                                        ShieldContext typedNeutralizedCtx = new(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = shieldType };
+                                        FillDamageSource(typedNeutralizedCtx, options, isNormalAttack);
+                                        TriggerOnShieldNeutralizeDamage(actor, enemy, typedNeutralizedCtx);
                                     }
                                     else
                                     {
@@ -2934,7 +2960,9 @@ namespace FunGame.Core.Model.Queue
                                         enemy.Shield[isMagicDamage, magicType] = 0;
                                         if (isMagicDamage && enemy.Shield.TotalMagical <= 0 || !isMagicDamage && enemy.Shield.TotalPhysical <= 0)
                                         {
-                                            remain = TriggerOnShieldBroken(actor, enemy, new ShieldContext(this, enemy, actor) { ShieldType = shieldType, OverFlowing = remain }, remain);
+                                            ShieldContext typedBrokenCtx = new(this, enemy, actor) { ShieldType = shieldType, OverFlowing = remain };
+                                            FillDamageSource(typedBrokenCtx, options, isNormalAttack);
+                                            remain = TriggerOnShieldBroken(actor, enemy, typedBrokenCtx, remain);
                                         }
                                     }
                                 }
@@ -2949,14 +2977,18 @@ namespace FunGame.Core.Model.Queue
                                         WriteLine($"[ {enemy} ] 的混合护盾抵消了 {remain:0.##} 点{damageTypeString}！");
                                         enemy.Shield.Mix -= remain;
                                         remain = 0;
-                                        TriggerOnShieldNeutralizeDamage(actor, enemy, new ShieldContext(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = ShieldType.Mix });
+                                        ShieldContext mixNeutralizedCtx = new(this, enemy, actor) { DamageType = damageType, MagicType = magicType, Damage = damage, ShieldType = ShieldType.Mix };
+                                        FillDamageSource(mixNeutralizedCtx, options, isNormalAttack);
+                                        TriggerOnShieldNeutralizeDamage(actor, enemy, mixNeutralizedCtx);
                                     }
                                     else
                                     {
                                         WriteLine($"[ {enemy} ] 的混合护盾抵消了 {enemy.Shield.TotalMix:0.##} 点{damageTypeString}并破碎！");
                                         remain -= enemy.Shield.TotalMix;
                                         enemy.Shield.Mix = 0;
-                                        remain = TriggerOnShieldBroken(actor, enemy, new ShieldContext(this, enemy, actor) { ShieldType = ShieldType.Mix, OverFlowing = remain }, remain);
+                                        ShieldContext mixBrokenCtx = new(this, enemy, actor) { ShieldType = ShieldType.Mix, OverFlowing = remain };
+                                        FillDamageSource(mixBrokenCtx, options, isNormalAttack);
+                                        remain = TriggerOnShieldBroken(actor, enemy, mixBrokenCtx, remain);
                                     }
                                 }
                             }
@@ -2994,6 +3026,7 @@ namespace FunGame.Core.Model.Queue
                         ShieldMessage = shieldMsg,
                         OriginalMessage = strDamageMessage
                     };
+                    FillDamageSource(applyDamageCtx, options);
                     TriggerOnApplyDamage(actor, enemy, applyDamageCtx);
                     strDamageMessage = applyDamageCtx.OriginalMessage;
                     if (IsDebug)
@@ -3018,11 +3051,21 @@ namespace FunGame.Core.Model.Queue
 
                     // 生命偷取
                     double steal = actualDamage * actor.Lifesteal;
-                    LifestealContext lifestealCtx = new(this, actor, enemy) { Damage = damage, Steal = steal };
+                    LifestealContext lifestealCtx = new(this, actor, enemy)
+                    {
+                        Damage = damage,
+                        Steal = steal,
+                        SourceSkill = options.Skill,
+                        SourceItem = options.SourceItem ?? options.Skill?.Item,
+                        SourceEffect = options.SourceEffect,
+                        IsNormalAttack = isNormalAttack,
+                        DamageType = damageType,
+                        MagicType = magicType
+                    };
                     bool allowSteal = TriggerBeforeLifesteal(actor, enemy, lifestealCtx);
                     if (allowSteal)
                     {
-                        HealToTarget(actor, actor, steal, false, true);
+                        HealToTarget(actor, actor, steal, false, true, null, HealSourceKind.Lifesteal, null);
                         TriggerAfterLifesteal(actor, enemy, lifestealCtx);
                     }
 
@@ -3050,6 +3093,7 @@ namespace FunGame.Core.Model.Queue
                             MagicType = magicType,
                             DamageResult = damageResult
                         };
+                        FillDamageSource(enemyEPCtx, options);
                         TriggerAlterEPAfterGetDamage(actor, enemy, enemyEPCtx);
                         ep = enemyEPCtx.BaseEP;
                         enemy.EP += ep;
@@ -3084,11 +3128,17 @@ namespace FunGame.Core.Model.Queue
                 actualDamage = 0;
             }
 
+            // 记录受击者最近一次有效伤害，供死亡上下文回填致死来源
+            if (actualDamage > 0)
+            {
+                _lastEffectiveDamages[enemy] = new KillingBlow(actor, options.Skill, options.SourceItem ?? options.Skill?.Item, options.SourceEffect, damageType, magicType, actualDamage, isNormalAttack);
+            }
+
             // 记录本次伤害检定的骰子值
             LastRound.Dice[enemy] = ctx.Dice;
             _currentAction?.Dice[enemy] = ctx.Dice;
 
-            OnDamageToEnemyEvent(new DamageContext(this, actor, enemy)
+            DamageContext damageEventCtx = new(this, actor, enemy)
             {
                 Damage = damage,
                 ActualDamage = actualDamage,
@@ -3096,7 +3146,9 @@ namespace FunGame.Core.Model.Queue
                 DamageType = damageType,
                 MagicType = magicType,
                 DamageResult = damageResult
-            });
+            };
+            FillDamageSource(damageEventCtx, options);
+            OnDamageToEnemyEvent(damageEventCtx);
 
             if (options.TriggerEffects)
             {
@@ -3324,7 +3376,13 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public void DeathCalculationByTeammate(Character killer, Character death)
         {
-            if (!OnDeathCalculationByTeammateEvent(new DeathContext(this, death, killer)))
+            DeathContext deathCtx = new(this, death, killer)
+            {
+                DeathGrid = _map?.GetCharacterCurrentGrid(death),
+                DeathTime = TotalTime,
+                KillingBlow = GetLastKillingBlow(death)
+            };
+            if (!OnDeathCalculationByTeammateEvent(deathCtx))
             {
                 return;
             }
@@ -3360,6 +3418,23 @@ namespace FunGame.Core.Model.Queue
         /// <param name="skill"></param>
         public void HealToTarget(Character actor, Character target, double heal, bool canRespawn = false, bool triggerEffects = true, Skill? skill = null)
         {
+            HealToTarget(actor, target, heal, canRespawn, triggerEffects, skill, HealSourceKind.Unknown, null);
+        }
+
+        /// <summary>
+        /// 治疗一个目标并指定来源分类与来源特效
+        /// <para>供队列内部（如生命偷取）与特效入口传递治疗来源；公开调用方使用不带来源参数的入口</para>
+        /// </summary>
+        /// <param name="actor"></param>
+        /// <param name="target"></param>
+        /// <param name="heal"></param>
+        /// <param name="canRespawn"></param>
+        /// <param name="triggerEffects"></param>
+        /// <param name="skill"></param>
+        /// <param name="sourceKind"></param>
+        /// <param name="sourceEffect"></param>
+        internal void HealToTarget(Character actor, Character target, double heal, bool canRespawn, bool triggerEffects, Skill? skill, HealSourceKind sourceKind, Effect? sourceEffect)
+        {
             // 死人怎么能对自己治疗呢？
             if (actor.HP <= 0)
             {
@@ -3371,7 +3446,16 @@ namespace FunGame.Core.Model.Queue
                 return;
             }
 
-            HealContext healCtx = new(this, actor, target) { Heal = heal, CanRespawn = canRespawn };
+            HealSourceKind resolvedKind = ResolveHealSourceKind(skill, sourceKind, sourceEffect);
+            HealContext healCtx = new(this, actor, target)
+            {
+                Heal = heal,
+                CanRespawn = canRespawn,
+                SourceSkill = skill,
+                SourceItem = skill?.Item,
+                SourceEffect = sourceEffect,
+                SourceKind = resolvedKind
+            };
             bool allowHealing = TriggerBeforeHealToTarget(actor, target, healCtx);
 
             if (!allowHealing)
@@ -3463,7 +3547,15 @@ namespace FunGame.Core.Model.Queue
                 stats.TotalHeal += heal;
             }
 
-            OnHealToTargetEvent(new HealContext(this, actor, target) { Heal = heal, IsRespawn = isRespawn });
+            OnHealToTargetEvent(new HealContext(this, actor, target)
+            {
+                Heal = heal,
+                IsRespawn = isRespawn,
+                SourceSkill = skill,
+                SourceItem = skill?.Item,
+                SourceEffect = sourceEffect,
+                SourceKind = resolvedKind
+            });
         }
 
         #endregion
@@ -3572,9 +3664,13 @@ namespace FunGame.Core.Model.Queue
                 HasMaster = death.Master != null,
                 ContinuousKilling = _continuousKilling,
                 EarnedMoney = _earnedMoney,
-                Assists = assists
+                Assists = assists,
+                DeathGrid = _map?.GetCharacterCurrentGrid(death),
+                DeathTime = TotalTime,
+                KillingBlow = GetLastKillingBlow(death)
             };
             TriggerAfterDeathCalculation(killer, deathCtx);
+            _lastEffectiveDamages.Remove(death);
             // 将死者移出队列
             _queue.Remove(death);
 
@@ -4422,6 +4518,7 @@ namespace FunGame.Core.Model.Queue
             if (_original.TryGetValue(character.Guid, out Character? original) && original != null)
             {
                 double hardnessTime = 5;
+                _lastEffectiveDamages.Remove(character);
                 character.Respawn(_original[character.Guid]);
                 _eliminated.Remove(character);
                 WriteLine($"[ {character} ] 已复活！获得 {hardnessTime} {GameplayEquilibriumConstant.InGameTime}的硬直时间。");
