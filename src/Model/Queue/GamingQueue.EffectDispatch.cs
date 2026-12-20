@@ -35,6 +35,137 @@ namespace FunGame.Core.Model.Queue
 
         #endregion
 
+        #region 钩子上下文辅助
+
+        /// <summary>
+        /// 构造动作域上下文并从操作记录补齐动作信息与动作帧快照
+        /// </summary>
+        private ActionContext CreateActionContext(Character actor, DecisionPoints dp, CharacterActionType actionType, ActionRecord? action = null, Character? turnActor = null, Guid? chainActionRequestId = null)
+        {
+            turnActor = action?.TurnActor ?? action?.Actor ?? turnActor;
+            chainActionRequestId = action?.ChainActionRequestId ?? chainActionRequestId;
+            IReadOnlyList<Character> targets;
+            if (action is null) targets = [];
+            else targets = [.. action.Targets];
+            int actionIndex = action?.ActionIndex ?? 0;
+            ActionContext ctx = new(this, actor, dp)
+            {
+                ActionType = actionType,
+                Skill = action?.Skill,
+                Item = action?.Item,
+                Targets = targets,
+                TurnActor = turnActor,
+                ChainActionRequestId = chainActionRequestId,
+                ActionIndex = actionIndex
+            };
+            ctx.Frame = CreateActionFrame(action?.ActionType ?? actionType, turnActor, action?.Skill, action?.Item, targets, chainActionRequestId, actionIndex);
+            return ctx;
+        }
+
+        /// <summary>
+        /// 从协同申请构造动作域上下文（申请尚未生成操作记录时使用）
+        /// </summary>
+        private ActionContext CreateActionContext(Character actor, DecisionPoints dp, ChainActionRequest request, int actionIndex)
+        {
+            IReadOnlyList<Character> targets = [.. request.Targets];
+            ActionContext ctx = new(this, actor, dp)
+            {
+                ActionType = request.ActionType,
+                Skill = request.Skill,
+                Item = request.Item,
+                Targets = targets,
+                TurnActor = request.TurnActor,
+                ChainActionRequestId = request.Id,
+                ActionIndex = actionIndex
+            };
+            ctx.Frame = CreateActionFrame(request.ActionType, request.TurnActor, request.Skill, request.Item, targets, request.Id, actionIndex);
+            return ctx;
+        }
+
+        /// <summary>
+        /// 用队列当前回合与时间构造动作帧快照
+        /// </summary>
+        private ActionFrame CreateActionFrame(CharacterActionType actionType, Character? turnActor, Skill? skill, Item? item, IReadOnlyList<Character> targets, Guid? chainActionRequestId, int actionIndex)
+        {
+            return new ActionFrame(TotalRound, TotalTime, turnActor, actionType, skill, item, targets, chainActionRequestId, actionIndex);
+        }
+
+        /// <summary>
+        /// 取本回合内角色最近一条操作记录，供决策完成上下文回填动作信息
+        /// </summary>
+        private ActionRecord? GetLastActionRecord(Character actor)
+        {
+            for (int index = LastRound.Actions.Count - 1; index >= 0; index--)
+            {
+                if (ReferenceEquals(LastRound.Actions[index].Actor, actor)) return LastRound.Actions[index];
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// 构造物品使用上下文，并用本次物品使用动作补齐动作帧快照
+        /// </summary>
+        private ItemUseContext CreateItemUseContext(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets)
+        {
+            ItemUseContext ctx = new(this, character, dp) { Item = item, Skill = skill, Targets = targets };
+            if (ctx.Frame is not null)
+            {
+                ctx.Frame = ctx.Frame with
+                {
+                    TurnActor = character,
+                    ActionType = CharacterActionType.UseItem,
+                    Skill = skill,
+                    Item = item,
+                    Targets = [.. targets]
+                };
+            }
+            return ctx;
+        }
+
+        /// <summary>
+        /// 将伤害来源信息写入伤害上下文（创建与复用时都要刷新）
+        /// </summary>
+        private static void FillDamageSource(DamageContext ctx, DamageCalculationOptions options)
+        {
+            ctx.SourceSkill = options.Skill;
+            ctx.SourceItem = options.SourceItem ?? options.Skill?.Item;
+            ctx.SourceEffect = options.SourceEffect;
+            ctx.IsMagicSkill = options.IsMagicSkill;
+            ctx.TriggerEffectsEnabled = options.TriggerEffects;
+        }
+
+        /// <summary>
+        /// 将伤害来源信息写入护盾上下文
+        /// </summary>
+        private static void FillDamageSource(ShieldContext ctx, DamageCalculationOptions options, bool isNormalAttack)
+        {
+            ctx.SourceSkill = options.Skill;
+            ctx.SourceItem = options.SourceItem ?? options.Skill?.Item;
+            ctx.SourceEffect = options.SourceEffect;
+            ctx.IsNormalAttack = isNormalAttack;
+        }
+
+        /// <summary>
+        /// 确定治疗来源分类：显式分类优先，其次按技能/物品与来源特效归类
+        /// </summary>
+        private static HealSourceKind ResolveHealSourceKind(Skill? skill, HealSourceKind sourceKind, Effect? sourceEffect)
+        {
+            if (sourceKind != HealSourceKind.Unknown) return sourceKind;
+            if (skill is not null) return skill.Item is not null ? HealSourceKind.Item : HealSourceKind.Skill;
+            if (sourceEffect is not null) return HealSourceKind.Effect;
+            return HealSourceKind.Unknown;
+        }
+
+        /// <summary>
+        /// 取角色最近一次有效伤害快照
+        /// </summary>
+        private KillingBlow? GetLastKillingBlow(Character death)
+        {
+            return _lastEffectiveDamages.TryGetValue(death, out KillingBlow? killingBlow) ? killingBlow : null;
+        }
+
+        #endregion
+
         #region 特效集合构建
 
         /// <summary>
@@ -228,9 +359,8 @@ namespace FunGame.Core.Model.Queue
         /// <summary>
         /// 触发 OnCharacterDecisionCompleted（同一次决策共用一份上下文）
         /// </summary>
-        private void TriggerOnCharacterDecisionCompleted(Character character, DecisionPoints dp)
+        private void TriggerOnCharacterDecisionCompleted(Character character, ActionContext ctx)
         {
-            ActionContext ctx = new(this, character, dp);
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.OnCharacterDecisionCompleted), e => e.OnCharacterDecisionCompleted(ctx), character);
@@ -610,7 +740,7 @@ namespace FunGame.Core.Model.Queue
         /// </summary>
         private void TriggerAfterCharacterUseItem(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets)
         {
-            ItemUseContext ctx = new(this, character, dp) { Item = item, Skill = skill, Targets = targets };
+            ItemUseContext ctx = CreateItemUseContext(character, dp, item, skill, targets);
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.AfterCharacterUseItem), e => e.AfterCharacterUseItem(ctx), character);

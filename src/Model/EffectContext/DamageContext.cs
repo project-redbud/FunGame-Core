@@ -1,6 +1,7 @@
 ﻿using FunGame.Core.Entity;
 using FunGame.Core.Interface.Base;
 using FunGame.Core.Library.Constant;
+using FunGame.Core.Model.Framework;
 
 namespace FunGame.Core.Model.EffectContext
 {
@@ -79,5 +80,30 @@ namespace FunGame.Core.Model.EffectContext
         /// 检定加值
         /// </summary>
         public double ThrowingBonus { get; internal set; } = 0;
+
+        /// <summary>
+        /// 造成本次伤害的技能；普通攻击或未指定技能时为 null
+        /// </summary>
+        public Skill? SourceSkill { get; internal set; } = null;
+
+        /// <summary>
+        /// 来源物品；无关联物品时为 null
+        /// </summary>
+        public Item? SourceItem { get; internal set; } = null;
+
+        /// <summary>
+        /// 发起本次伤害的特效；由 <see cref="Effect.DamageToEnemy"/> 造成时为该特效，直接调用队列伤害时为 null
+        /// </summary>
+        public Effect? SourceEffect { get; internal set; } = null;
+
+        /// <summary>
+        /// 本次伤害是否按魔法技能结算（对应 <see cref="DamageCalculationOptions.IsMagicSkill"/>）
+        /// </summary>
+        public bool IsMagicSkill { get; internal set; } = false;
+
+        /// <summary>
+        /// 本次伤害结算是否启用了特效钩子（对应 <see cref="DamageCalculationOptions.TriggerEffects"/>）
+        /// </summary>
+        public bool TriggerEffectsEnabled { get; internal set; } = false;
     }
 }

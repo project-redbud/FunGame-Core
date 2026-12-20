@@ -52,6 +52,8 @@
 
 > 需要**确定性**测试时，把 `CalculateEvade` / `CalculateCritical` 关掉，只留公式——用例就不用撒容差。
 
+钩子中的 `DamageContext` 通过 `SourceSkill`、`SourceItem`、`SourceEffect` 记录本次伤害来源，并由 `IsMagicSkill`、`TriggerEffectsEnabled` 反映本次选项；`Effect.DamageToEnemy` 会把自身写入 `SourceEffect`。直接调用 `DamageToEnemy` 且未提供 `options.Skill` 时来源字段为空。细节见[特效钩子](effects.md)。
+
 ## 坑
 
 1. **绕过计算阶段等于丢掉全部减伤/暴击**。直接调 `DamageToEnemy` 传入的是一个已经算完的数字，
@@ -74,3 +76,4 @@
 | `EffectHooks_AddBonusBeforeReduction` | 加值①先于减伤（差值 = 加值 × (1-减伤率)） |
 | `EffectHooks_CanRedirectPhysicalDamageIntoMagical` | 伤害类型改写后走魔法公式（1000 → 750） |
 | `EffectHooks_AreIgnoredWhenTriggerEffectsIsOff` | `TriggerEffects = false` 时加值不生效 |
+| `HookContextTests` | 上下文来源字段、动作上下文与动作帧快照 |

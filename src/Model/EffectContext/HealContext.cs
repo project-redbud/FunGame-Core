@@ -32,5 +32,25 @@ namespace FunGame.Core.Model.EffectContext
         /// 各特效的治疗增减贡献记录
         /// </summary>
         public Dictionary<Effect, double> TotalHealBonus { get; internal set; } = [];
+
+        /// <summary>
+        /// 触发本次治疗的技能；生命偷取或无技能来源时为 null
+        /// </summary>
+        public Skill? SourceSkill { get; internal set; } = null;
+
+        /// <summary>
+        /// 来源物品；无关联物品时为 null
+        /// </summary>
+        public Item? SourceItem { get; internal set; } = null;
+
+        /// <summary>
+        /// 发起本次治疗的特效；直接调用队列治疗时为 null
+        /// </summary>
+        public Effect? SourceEffect { get; internal set; } = null;
+
+        /// <summary>
+        /// 治疗来源分类
+        /// </summary>
+        public HealSourceKind SourceKind { get; internal set; } = HealSourceKind.Unknown;
     }
 }

@@ -1030,6 +1030,8 @@ namespace FunGame.Core.Entity
                 // 每次调用都是一次独立的伤害结算，重置共用快照，避免嵌套伤害（钩子内造成伤害）复用外层上下文
                 options.Context = null;
                 options.Skill = Skill;
+                options.SourceItem = Skill?.Item ?? options.SourceItem;
+                options.SourceEffect = this;
                 if (options.ExpectedDamage == 0) options.ExpectedDamage = expectedDamage;
                 if (options.NeedCalculate && damageType != DamageType.True)
                 {
@@ -1051,7 +1053,14 @@ namespace FunGame.Core.Entity
         /// <param name="triggerEffects"></param>
         public void HealToTarget(Character actor, Character target, double heal, bool canRespawn = false, bool triggerEffects = true)
         {
-            GamingQueue?.HealToTarget(actor, target, heal, canRespawn, triggerEffects, Skill);
+            if (GamingQueue is FunGame.Core.Model.Queue.GamingQueue queue)
+            {
+                queue.HealToTarget(actor, target, heal, canRespawn, triggerEffects, Skill, HealSourceKind.Unknown, this);
+            }
+            else
+            {
+                GamingQueue?.HealToTarget(actor, target, heal, canRespawn, triggerEffects, Skill);
+            }
         }
 
         /// <summary>

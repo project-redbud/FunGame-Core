@@ -62,6 +62,16 @@ namespace FunGame.Core.Model.Framework
         public Skill? Skill { get; set; } = null;
 
         /// <summary>
+        /// 来源物品；由 <see cref="Effect.DamageToEnemy"/> 跳过计算时可为 null，由 <see cref="Skill"/> 的关联物品补齐
+        /// </summary>
+        public Item? SourceItem { get; set; } = null;
+
+        /// <summary>
+        /// 发起本次伤害的特效；由 <see cref="Effect.DamageToEnemy"/> 写入
+        /// </summary>
+        public Effect? SourceEffect { get; set; } = null;
+
+        /// <summary>
         /// 是魔法技能
         /// </summary>
         public bool IsMagicSkill => Skill?.IsMagic ?? false;

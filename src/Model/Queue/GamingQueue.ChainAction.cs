@@ -273,7 +273,8 @@ namespace FunGame.Core.Model.Queue
             {
                 Character actor = request.Actor;
                 double original = _hardnessTimes[actor], hardness = 0;
-                TriggerOnCharacterActionStart(actor, new ActionContext(this, actor, dp) { ActionType = request.ActionType });
+                ActionContext chainStartCtx = CreateActionContext(actor, dp, request, LastRound.Actions.Count + 1);
+                TriggerOnCharacterActionStart(actor, chainStartCtx);
                 ActionRecord execution = new(TotalRound)
                 {
                     Actor = actor, TurnActor = turnActor, ChainActionRequestId = requestId,
@@ -336,8 +337,10 @@ namespace FunGame.Core.Model.Queue
                     if (actor.HP > 0 && _queue.Contains(actor)) ChangeCharacterHardnessTime(actor, hardness, false, checkProtected);
                     RecordChainAssist(request, execution, confirmation, targets);
                 }
-                OnCharacterActionTakenEvent(new ActionContext(this, actor, dp) { ActionType = request.ActionType, Record = LastRound.Snapshot() });
-                TriggerOnCharacterActionTaken(actor, new ActionContext(this, actor, dp) { ActionType = request.ActionType });
+                ActionContext chainTakenEventCtx = CreateActionContext(actor, dp, request.ActionType, execution);
+                chainTakenEventCtx.Record = LastRound.Snapshot();
+                OnCharacterActionTakenEvent(chainTakenEventCtx);
+                TriggerOnCharacterActionTaken(actor, CreateActionContext(actor, dp, request.ActionType, execution));
                 AfterCharacterAction(actor, request.ActionType);
                 RoundRecordSink?.SendAction(execution.Snapshot());
                 if (!inActionLoop) RoundRecordSink?.SendAction(confirmation.Snapshot());

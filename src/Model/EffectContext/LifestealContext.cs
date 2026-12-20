@@ -1,5 +1,6 @@
 ﻿using FunGame.Core.Entity;
 using FunGame.Core.Interface.Base;
+using FunGame.Core.Library.Constant;
 
 namespace FunGame.Core.Model.EffectContext
 {
@@ -22,5 +23,35 @@ namespace FunGame.Core.Model.EffectContext
         /// 偷取的生命值
         /// </summary>
         public double Steal { get; internal set; } = 0;
+
+        /// <summary>
+        /// 造成本次伤害的技能；普通攻击或未指定技能时为 null
+        /// </summary>
+        public Skill? SourceSkill { get; internal set; } = null;
+
+        /// <summary>
+        /// 来源物品；无关联物品时为 null
+        /// </summary>
+        public Item? SourceItem { get; internal set; } = null;
+
+        /// <summary>
+        /// 发起本次伤害的特效；非特效伤害时为 null
+        /// </summary>
+        public Effect? SourceEffect { get; internal set; } = null;
+
+        /// <summary>
+        /// 本次伤害是否普通攻击
+        /// </summary>
+        public bool IsNormalAttack { get; internal set; } = false;
+
+        /// <summary>
+        /// 本次伤害的伤害类型
+        /// </summary>
+        public DamageType DamageType { get; internal set; } = DamageType.Physical;
+
+        /// <summary>
+        /// 本次伤害的魔法类型
+        /// </summary>
+        public MagicType MagicType { get; internal set; } = MagicType.None;
     }
 }
