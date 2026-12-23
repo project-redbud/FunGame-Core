@@ -136,9 +136,9 @@ namespace FunGame.Core.Model.Queue
                 if (!_castingSkills.TryGetValue(caster, out SkillTarget cast) || !cast.Targets.Remove(target)) continue;
                 bool canContinue = cast.Targets.Count > 0 ||
                     (cast.Skill.IsNonDirectional && cast.TargetGrids.Count > 0 && cast.Skill.AllowSelectNoCharacterGrid);
+                double remaining = GetRemainingCastTime(caster, cast.Skill);
                 if (!canContinue)
                 {
-                    double remaining = GetRemainingCastTime(caster, cast.Skill);
                     CastTermination? termination = TerminateCast(caster, CastTerminationReason.TargetLost,
                         $"[ {caster} ] 终止了 [ {cast.Skill.Name} ] 的施法：全部目标丢失！");
                     if (termination != null)
@@ -153,7 +153,8 @@ namespace FunGame.Core.Model.Queue
                     LastRound.OtherMessages.Add(message);
                     WriteLine(message);
                 }
-                SkillCastContext ctx = new(this, caster) { Skill = cast.Skill, Interrupter = target };
+                SkillCastContext ctx = new(this, caster) { Skill = cast.Skill, Interrupter = target, Stage = SkillCastStage.Interrupted };
+                FillSkillCastContext(ctx, caster, cast.Skill, remaining);
                 TriggerOnSkillCastInterrupted(caster, target, ctx);
                 OnInterruptCastingEvent(ctx);
             }

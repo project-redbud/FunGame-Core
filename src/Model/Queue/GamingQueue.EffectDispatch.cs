@@ -1,3 +1,4 @@
+using FunGame.Core.Api;
 using FunGame.Core.Entity;
 using FunGame.Core.Library.Constant;
 using FunGame.Core.Model.EffectContext;
@@ -105,9 +106,17 @@ namespace FunGame.Core.Model.Queue
         /// <summary>
         /// 构造物品使用上下文，并用本次物品使用动作补齐动作帧快照
         /// </summary>
-        private ItemUseContext CreateItemUseContext(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets)
+        private ItemUseContext CreateItemUseContext(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets, double mpCost, double epCost, int remainUseTimes)
         {
-            ItemUseContext ctx = new(this, character, dp) { Item = item, Skill = skill, Targets = targets };
+            ItemUseContext ctx = new(this, character, dp)
+            {
+                Item = item,
+                Skill = skill,
+                Targets = targets,
+                MPCost = mpCost,
+                EPCost = epCost,
+                RemainUseTimes = remainUseTimes
+            };
             if (ctx.Frame is not null)
             {
                 ctx.Frame = ctx.Frame with
@@ -123,7 +132,58 @@ namespace FunGame.Core.Model.Queue
         }
 
         /// <summary>
-        /// 将伤害来源信息写入伤害上下文（创建与复用时都要刷新）
+        /// 取施法者当前所属的协同申请（协同结算回合或协同申请执行中）
+        /// </summary>
+        private ChainActionRequest? GetActiveChainRequest(Character caster)
+        {
+            if (_chainCasts.TryGetValue(caster, out ChainCastContext? chainCast)) return chainCast.Request;
+            if (_activeChainRequest is not null && ReferenceEquals(_activeChainRequest.Actor, caster)) return _activeChainRequest;
+            return null;
+        }
+
+        /// <summary>
+        /// 为施法上下文补齐协同归属、回合角色与剩余吟唱时间
+        /// </summary>
+        /// <param name="ctx">待补齐的施法上下文</param>
+        /// <param name="caster">施法角色</param>
+        /// <param name="skill">参与本次施放的技能</param>
+        /// <param name="remainingCastTime">队列已提前计算的剩余吟唱时间；为 null 时按阶段与队列状态推导</param>
+        internal void FillSkillCastContext(SkillCastContext ctx, Character? caster, Skill? skill, double? remainingCastTime = null)
+        {
+            ChainActionRequest? chainRequest = caster is null ? null : GetActiveChainRequest(caster);
+            ctx.IsChainCast = chainRequest is not null;
+            ctx.ChainActionRequestId = chainRequest?.Id;
+            ctx.TurnActor = chainRequest?.TurnActor ?? ctx.Frame?.TurnActor ?? caster;
+            if (ctx.Stage == SkillCastStage.Interrupted)
+            {
+                if (remainingCastTime.HasValue) ctx.RemainingCastTime = remainingCastTime.Value;
+                else if (caster is not null && skill is not null) ctx.RemainingCastTime = GetRemainingCastTime(caster, skill);
+            }
+            else if (ctx.Stage is SkillCastStage.PreCast or SkillCastStage.Casting && skill is not null && skill.SkillType == SkillType.Magic)
+            {
+                ctx.RemainingCastTime = Calculation.Round2Digits(skill.RealCastTime);
+            }
+        }
+
+        /// <summary>
+        /// 进入一次伤害结算的嵌套计数作用域
+        /// </summary>
+        private DamageNestingScope EnterDamageNesting()
+        {
+            _damageNestingDepth++;
+            return new DamageNestingScope(this);
+        }
+
+        /// <summary>
+        /// 离开作用域时递减伤害结算嵌套计数
+        /// </summary>
+        private readonly struct DamageNestingScope(GamingQueue queue) : IDisposable
+        {
+            public void Dispose() => queue._damageNestingDepth--;
+        }
+
+        /// <summary>
+        /// 将伤害来源与调用方声明的多段信息写入伤害上下文（创建与复用时都要刷新）
         /// </summary>
         private static void FillDamageSource(DamageContext ctx, DamageCalculationOptions options)
         {
@@ -132,6 +192,8 @@ namespace FunGame.Core.Model.Queue
             ctx.SourceEffect = options.SourceEffect;
             ctx.IsMagicSkill = options.IsMagicSkill;
             ctx.TriggerEffectsEnabled = options.TriggerEffects;
+            ctx.HitIndex = options.HitIndex;
+            ctx.HitCount = options.HitCount;
         }
 
         /// <summary>
@@ -146,14 +208,14 @@ namespace FunGame.Core.Model.Queue
         }
 
         /// <summary>
-        /// 确定治疗来源分类：显式分类优先，其次按技能/物品与来源特效归类
+        /// 确定治疗来源分类：显式分类优先，其次按技能/物品与来源特效归类，无技能/特效的复活治疗归为复活
         /// </summary>
-        private static HealSourceKind ResolveHealSourceKind(Skill? skill, HealSourceKind sourceKind, Effect? sourceEffect)
+        private static HealSourceKind ResolveHealSourceKind(Skill? skill, HealSourceKind sourceKind, Effect? sourceEffect, bool isRespawn)
         {
             if (sourceKind != HealSourceKind.Unknown) return sourceKind;
             if (skill is not null) return skill.Item is not null ? HealSourceKind.Item : HealSourceKind.Skill;
             if (sourceEffect is not null) return HealSourceKind.Effect;
-            return HealSourceKind.Unknown;
+            return isRespawn ? HealSourceKind.Respawn : HealSourceKind.Unknown;
         }
 
         /// <summary>
@@ -310,7 +372,8 @@ namespace FunGame.Core.Model.Queue
         /// </summary>
         private void TriggerAfterCharacterStartCasting(Character character, Skill skill, List<Character> targets)
         {
-            SkillCastContext ctx = new(this, character) { Skill = skill, Targets = targets };
+            SkillCastContext ctx = new(this, character) { Skill = skill, Targets = targets, Stage = SkillCastStage.Casting };
+            FillSkillCastContext(ctx, character, skill);
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.AfterCharacterStartCasting), e => e.AfterCharacterStartCasting(ctx), character);
@@ -322,7 +385,8 @@ namespace FunGame.Core.Model.Queue
         /// </summary>
         private void TriggerAfterCharacterCastSkill(Character character, Skill skill, List<Character> targets)
         {
-            SkillCastContext ctx = new(this, character) { Skill = skill, Targets = targets };
+            SkillCastContext ctx = new(this, character) { Skill = skill, Targets = targets, Stage = SkillCastStage.AfterCasted };
+            FillSkillCastContext(ctx, character, skill);
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.AfterCharacterCastSkill), e => e.AfterCharacterCastSkill(ctx), character);
@@ -738,9 +802,9 @@ namespace FunGame.Core.Model.Queue
         /// <summary>
         /// 触发 AfterCharacterUseItem（每特效独立上下文）
         /// </summary>
-        private void TriggerAfterCharacterUseItem(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets)
+        private void TriggerAfterCharacterUseItem(Character character, DecisionPoints dp, Item item, Skill skill, List<Character> targets, double mpCost, double epCost)
         {
-            ItemUseContext ctx = CreateItemUseContext(character, dp, item, skill, targets);
+            ItemUseContext ctx = CreateItemUseContext(character, dp, item, skill, targets, mpCost, epCost, item.RemainUseTimes);
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.AfterCharacterUseItem), e => e.AfterCharacterUseItem(ctx), character);
@@ -752,7 +816,14 @@ namespace FunGame.Core.Model.Queue
         /// </summary>
         private void TriggerBeforeSelectTargetGrid(Character character, List<Character> enemys, List<Character> teammates, GameMap map, List<Grid> moveRange)
         {
-            SelectionContext ctx = new(this, character) { Enemys = enemys, Teammates = teammates, Map = map, MoveRange = moveRange };
+            SelectionContext ctx = new(this, character)
+            {
+                Enemys = enemys,
+                Teammates = teammates,
+                Map = map,
+                MoveRange = moveRange,
+                DP = _decisionPoints.GetValueOrDefault(character)
+            };
             foreach (Effect effect in EffectsOf(character))
             {
                 FireEffect(effect, nameof(Effect.BeforeSelectTargetGrid), e => e.BeforeSelectTargetGrid(ctx), character);

@@ -1,8 +1,8 @@
-# 测试文件与用例索引
+﻿# 测试文件与用例索引
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 571 个运行用例、54 个测试类。包含测试用例的 C# 源文件共 46 个，另有 4 个夹具与辅助文件，共 50 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 585 个运行用例、56 个测试类。包含测试用例的 C# 源文件共 48 个，另有 4 个夹具与辅助文件，共 52 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 23 | 2 | 21 | 227 | 322 |
-| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 7 | 1 | 7 | 70 | 73 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 24 | 2 | 22 | 230 | 325 |
+| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 8 | 1 | 8 | 81 | 84 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 61 | 81 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 9 | 0 | 19 | 71 | 95 |
-| 合计 | 46 | 4 | 54 | 429 | 571 |
+| 合计 | 48 | 4 | 56 | 443 | 585 |
 
 ## 复核命令
 
@@ -55,6 +55,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `DecisionTableBoundaryTests` | [DecisionTableBoundaryTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableBoundaryTests.cs) | 8 | 23 |
 | `DecisionTableRevalidationTests` | [DecisionTableRevalidationTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableRevalidationTests.cs) | 1 | 6 |
 | `DecisionTableTests` | [DecisionTableTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableTests.cs) | 15 | 18 |
+| `HookContextAdvancedQueueTests` | [HookContextAdvancedQueueTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextAdvancedQueueTests.cs) | 3 | 3 |
 | `HookContextMapTests` | [HookContextMapTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextMapTests.cs) | 2 | 2 |
 | `TeamQueueTests` | [TeamQueueTests.cs](../tests/FunGame.Core.Tests.Queue/TeamQueueTests.cs) | 6 | 6 |
 
@@ -65,6 +66,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `DamageCalculationTests` | [DamageCalculationTests.cs](../tests/FunGame.Core.Tests.Combat/DamageCalculationTests.cs) | 13 | 13 |
 | `DamagePipelineTests` | [DamagePipelineTests.cs](../tests/FunGame.Core.Tests.Combat/DamagePipelineTests.cs) | 16 | 16 |
 | `EffectTests` | [EffectTests.cs](../tests/FunGame.Core.Tests.Combat/EffectTests.cs) | 11 | 11 |
+| `HookContextAdvancedTests` | [HookContextAdvancedTests.cs](../tests/FunGame.Core.Tests.Combat/HookContextAdvancedTests.cs) | 11 | 11 |
 | `HookContextTests` | [HookContextTests.cs](../tests/FunGame.Core.Tests.Combat/HookContextTests.cs) | 8 | 8 |
 | `ItemCastRecordTests` | [ItemCastRecordTests.cs](../tests/FunGame.Core.Tests.Combat/ItemCastRecordTests.cs) | 1 | 4 |
 | `NormalAttackTests` | [NormalAttackTests.cs](../tests/FunGame.Core.Tests.Combat/NormalAttackTests.cs) | 9 | 9 |

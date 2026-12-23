@@ -22,5 +22,15 @@ namespace FunGame.Core.Model.EffectContext
         /// 是否使用插队保护机制
         /// </summary>
         public bool IsCheckProtected { get; internal set; } = false;
+
+        /// <summary>
+        /// 本次硬直对应的普通攻击实例；释放技能时为 null
+        /// </summary>
+        public NormalAttack? NormalAttack { get; internal set; } = null;
+
+        /// <summary>
+        /// 是否为普通攻击后的硬直上下文
+        /// </summary>
+        public bool IsNormalAttack { get; internal set; } = false;
     }
 }

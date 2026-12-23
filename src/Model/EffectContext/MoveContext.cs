@@ -18,5 +18,10 @@ namespace FunGame.Core.Model.EffectContext
         /// 移动目标格子
         /// </summary>
         public Grid Target { get; internal set; } = Grid.Empty;
+
+        /// <summary>
+        /// 移动前起始格快照；无地图或无法确定起点时为 null
+        /// </summary>
+        public Grid? OriginGrid { get; internal set; } = null;
     }
 }

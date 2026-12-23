@@ -799,7 +799,8 @@ namespace FunGame.Core.Entity
         public void OnSkillCasting(IGamingQueue queue, Character caster, List<Character> targets, List<Grid> grids)
         {
             GamingQueue = queue;
-            SkillCastContext ctx = new(queue, caster) { Targets = targets, Grids = grids };
+            SkillCastContext ctx = new(queue, caster) { Skill = this, Targets = targets, Grids = grids, Stage = SkillCastStage.Casting };
+            if (queue is FunGame.Core.Model.Queue.GamingQueue castingQueue) castingQueue.FillSkillCastContext(ctx, caster, this);
             foreach (Effect e in Effects.OrderByDescending(e => e.Priority))
             {
                 e.GamingQueue = GamingQueue;
@@ -815,7 +816,8 @@ namespace FunGame.Core.Entity
         {
             LastCostMP = RealMPCost;
             LastCostEP = RealEPCost;
-            SkillCastContext ctx = new(GamingQueue, caster) { Targets = targets, Grids = grids, MPCost = LastCostMP, EPCost = LastCostEP };
+            SkillCastContext ctx = new(GamingQueue, caster) { Skill = this, Targets = targets, Grids = grids, MPCost = LastCostMP, EPCost = LastCostEP, Stage = SkillCastStage.BeforeCasted };
+            if (GamingQueue is FunGame.Core.Model.Queue.GamingQueue castQueue) castQueue.FillSkillCastContext(ctx, caster, this);
             foreach (Effect e in Effects.OrderByDescending(e => e.Priority))
             {
                 e.GamingQueue = GamingQueue;
@@ -846,7 +848,8 @@ namespace FunGame.Core.Entity
                 }
             }
             // 同一流程共用一份上下文：状态栏钩子与技能特效组钩子观察到同一份、且随目标筛选持续更新的快照
-            SkillCastContext ctx = new(queue, caster) { Skill = this, Targets = targets, Grids = grids, Others = Values };
+            SkillCastContext ctx = new(queue, caster) { Skill = this, Targets = targets, Grids = grids, Others = Values, Stage = SkillCastStage.OnCasted };
+            if (queue is FunGame.Core.Model.Queue.GamingQueue castQueue) castQueue.FillSkillCastContext(ctx, caster, this);
             Character[] characters = [caster, .. targets];
             foreach (Character target in characters)
             {
@@ -874,7 +877,8 @@ namespace FunGame.Core.Entity
         /// </summary>
         public void AfterSkillCasted(Character caster, List<Character> targets, List<Grid> grids)
         {
-            SkillCastContext ctx = new(GamingQueue, caster) { Targets = targets, Grids = grids };
+            SkillCastContext ctx = new(GamingQueue, caster) { Skill = this, Targets = targets, Grids = grids, Stage = SkillCastStage.AfterCasted };
+            if (GamingQueue is FunGame.Core.Model.Queue.GamingQueue castQueue) castQueue.FillSkillCastContext(ctx, caster, this);
             foreach (Effect e in Effects.OrderByDescending(e => e.Priority))
             {
                 e.GamingQueue = GamingQueue;
@@ -890,7 +894,7 @@ namespace FunGame.Core.Entity
         /// <param name="targets"></param>
         public void OnSkillCasted(User user, List<Character> targets)
         {
-            SkillCastContext ctx = new(null, null) { User = user, Targets = targets, Others = Values };
+            SkillCastContext ctx = new(null, null) { Skill = this, User = user, Targets = targets, Others = Values, Stage = SkillCastStage.OutsideActivate };
             foreach (Effect e in Effects.OrderByDescending(e => e.Priority))
             {
                 e.OnSkillCastedOutside(ctx);

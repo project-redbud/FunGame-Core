@@ -1204,7 +1204,16 @@ namespace FunGame.Core.Entity
         {
             if (caster is null) return;
             if (GamingQueue is null && Skill?.GamingQueue is IGamingQueue gq) GamingQueue = gq;
-            OnSkillCasted(new SkillCastContext(GamingQueue, caster) { Skill = Skill, Targets = targets is null ? [] : [.. targets], Grids = grids is null ? [] : [.. grids], Others = others ?? [] });
+            SkillCastContext ctx = new(GamingQueue, caster)
+            {
+                Skill = Skill,
+                Targets = targets is null ? [] : [.. targets],
+                Grids = grids is null ? [] : [.. grids],
+                Others = others ?? [],
+                Stage = SkillCastStage.OutsideActivate
+            };
+            if (GamingQueue is FunGame.Core.Model.Queue.GamingQueue queue) queue.FillSkillCastContext(ctx, caster, Skill);
+            OnSkillCasted(ctx);
         }
 
         /// <summary>
@@ -1385,7 +1394,14 @@ namespace FunGame.Core.Entity
             Effect[] effects = [.. target.Effects.Where(e => e.ShowInStatusBar).OrderByDescending(e => e.Priority)];
             foreach (Effect effect in effects)
             {
-                DispelContext ctx = new(GamingQueue, dispeller, target) { Effect = effect, DispellerEffect = this, IsEnemy = isEnemy };
+                DispelContext ctx = new(GamingQueue, dispeller, target)
+                {
+                    Effect = effect,
+                    DispellerEffect = this,
+                    IsEnemy = isEnemy,
+                    SourceSkill = Skill,
+                    SourceEffect = this
+                };
                 effect.RecordEffectTriggeredIfOverridden(nameof(OnEffectIsBeingDispelled), dispeller, target);
                 if (!effect.OnEffectIsBeingDispelled(ctx).BlockDispel)
                 {

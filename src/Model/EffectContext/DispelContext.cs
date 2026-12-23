@@ -27,5 +27,15 @@ namespace FunGame.Core.Model.EffectContext
         /// 是否对敌方施放驱散
         /// </summary>
         public bool IsEnemy { get; internal set; } = false;
+
+        /// <summary>
+        /// 执行本次驱散的来源技能（驱散源特效所属技能）；无法确定时为 null
+        /// </summary>
+        public Skill? SourceSkill { get; internal set; } = null;
+
+        /// <summary>
+        /// 执行本次驱散的来源特效；与 <see cref="DispellerEffect"/> 同值，统一来源字段命名
+        /// </summary>
+        public Effect? SourceEffect { get; internal set; } = null;
     }
 }

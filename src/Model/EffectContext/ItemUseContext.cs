@@ -28,5 +28,20 @@ namespace FunGame.Core.Model.EffectContext
         /// 使用目标列表
         /// </summary>
         public List<Character> Targets { get; internal set; } = [];
+
+        /// <summary>
+        /// 本次物品使用实际扣除的 MP；免费或无消耗时为 0
+        /// </summary>
+        public double MPCost { get; internal set; } = 0;
+
+        /// <summary>
+        /// 本次物品使用实际扣除的 EP；免费或无消耗时为 0
+        /// </summary>
+        public double EPCost { get; internal set; } = 0;
+
+        /// <summary>
+        /// 本次使用结算后物品剩余次数（<see cref="Item.RemainUseTimes"/> 的使用后值）
+        /// </summary>
+        public int RemainUseTimes { get; internal set; } = 0;
     }
 }
