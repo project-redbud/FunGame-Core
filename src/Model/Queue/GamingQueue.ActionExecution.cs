@@ -16,7 +16,13 @@ namespace FunGame.Core.Model.Queue
                 NormalAttack = actor.NormalAttack, Targets = targets
             });
             hardness += actor.NormalAttack.RealHardnessTime;
-            HardnessContext ctx = new(this, actor) { BaseHardnessTime = hardness, IsCheckProtected = checkProtected };
+            HardnessContext ctx = new(this, actor)
+            {
+                BaseHardnessTime = hardness,
+                IsCheckProtected = checkProtected,
+                NormalAttack = actor.NormalAttack,
+                IsNormalAttack = true
+            };
             TriggerAlterHardnessTimeAfterNormalAttack(actor, ctx);
             hardness = ctx.BaseHardnessTime;
             checkProtected = ctx.IsCheckProtected;
@@ -47,10 +53,18 @@ namespace FunGame.Core.Model.Queue
                 _currentAction.SkillCD = skill.RealCD;
             }
             WriteLine($"[ {actor} ] 消耗了 {cost:0.##} 点{(magic ? "魔法值" : "能量")}，释放了 [ {skill.Name} ]！{skill.Slogan}");
-            OnCharacterCastSkillEvent(new SkillCastContext(this, actor)
+            SkillCastContext castCtx = new(this, actor)
             {
-                DP = dp, SkillTarget = target, Skill = skill, Targets = targets, Grids = grids, Cost = cost
-            });
+                DP = dp,
+                SkillTarget = target,
+                Skill = skill,
+                Targets = targets,
+                Grids = grids,
+                Cost = cost,
+                Stage = SkillCastStage.OnCasted
+            };
+            FillSkillCastContext(castCtx, actor, skill);
+            OnCharacterCastSkillEvent(castCtx);
             skill.OnSkillCasted(this, actor, targets, grids);
             skill.AfterSkillCasted(actor, targets, grids);
             TriggerAfterCharacterCastSkill(actor, skill, targets);
@@ -68,7 +82,7 @@ namespace FunGame.Core.Model.Queue
             {
                 character.Items.Remove(item);
             }
-            OnCharacterUseItemEvent(CreateItemUseContext(character, dp, item, skill, targets));
+            OnCharacterUseItemEvent(CreateItemUseContext(character, dp, item, skill, targets, costMP, costEP, item.RemainUseTimes));
 
             skill.OnSkillCasting(this, character, targets, grids);
 
@@ -111,7 +125,20 @@ namespace FunGame.Core.Model.Queue
             WriteLine(line);
 
             SkillTarget skillTarget = new(skill, targets, grids);
-            OnCharacterCastItemSkillEvent(new SkillCastContext(this, character) { DP = dp, SkillTarget = skillTarget, Skill = skill, Item = item, Targets = targets, Grids = grids, MPCost = costMP, EPCost = costEP });
+            SkillCastContext itemCastCtx = new(this, character)
+            {
+                DP = dp,
+                SkillTarget = skillTarget,
+                Skill = skill,
+                Item = item,
+                Targets = targets,
+                Grids = grids,
+                MPCost = costMP,
+                EPCost = costEP,
+                Stage = SkillCastStage.OnCasted
+            };
+            FillSkillCastContext(itemCastCtx, character, skill);
+            OnCharacterCastItemSkillEvent(itemCastCtx);
 
             skill.OnSkillCasted(this, character, targets, grids);
 
@@ -119,7 +146,7 @@ namespace FunGame.Core.Model.Queue
 
             TriggerAfterCharacterCastSkill(character, skill, targets);
 
-            TriggerAfterCharacterUseItem(character, dp, item, skill, targets);
+            TriggerAfterCharacterUseItem(character, dp, item, skill, targets, costMP, costEP);
         }
     }
 }

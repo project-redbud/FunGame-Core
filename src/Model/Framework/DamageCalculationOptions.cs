@@ -72,6 +72,16 @@ namespace FunGame.Core.Model.Framework
         public Effect? SourceEffect { get; set; } = null;
 
         /// <summary>
+        /// 多段技能当前段索引（从 0 开始）；由调用方显式声明，未声明时为 null
+        /// </summary>
+        public int? HitIndex { get; set; } = null;
+
+        /// <summary>
+        /// 多段技能总段数；由调用方显式声明，与 <see cref="HitIndex"/> 成对使用，未声明时为 null
+        /// </summary>
+        public int? HitCount { get; set; } = null;
+
+        /// <summary>
         /// 是魔法技能
         /// </summary>
         public bool IsMagicSkill => Skill?.IsMagic ?? false;

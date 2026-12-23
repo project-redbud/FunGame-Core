@@ -75,5 +75,20 @@ namespace FunGame.Core.Model.EffectContext
         /// 金币获取统计（副本）
         /// </summary>
         public Dictionary<Character, int> EarnedMoney { get; internal set; } = [];
+
+        /// <summary>
+        /// 本次选择时行动角色的决策点引用（只读使用）；不可取得时为 null
+        /// </summary>
+        public DecisionPoints? DP { get; internal set; } = null;
+
+        /// <summary>
+        /// 当前选择关联的物品：由物品主动技能发起的技能/目标选择填对应物品；纯技能、普攻或尚未确定单个物品时为 null
+        /// </summary>
+        public Item? Item { get; internal set; } = null;
+
+        /// <summary>
+        /// 当前是否为普通攻击的技能/目标选择；为 true 时 <see cref="NormalAttack"/> 非 null
+        /// </summary>
+        public bool IsNormalAttack { get; internal set; } = false;
     }
 }

@@ -1,4 +1,4 @@
-# 伤害流水线
+﻿# 伤害流水线
 
 > 上级：[战斗结算](README.md) ｜ 源码：`GamingQueue.cs` 的 `CalculatePhysicalDamage` / `CalculateMagicalDamage` / `DamageToEnemy`
 > 相关测试：`DamageCalculationTests`、`DamagePipelineTests`
@@ -52,7 +52,9 @@
 
 > 需要**确定性**测试时，把 `CalculateEvade` / `CalculateCritical` 关掉，只留公式——用例就不用撒容差。
 
-钩子中的 `DamageContext` 通过 `SourceSkill`、`SourceItem`、`SourceEffect` 记录本次伤害来源，并由 `IsMagicSkill`、`TriggerEffectsEnabled` 反映本次选项；`Effect.DamageToEnemy` 会把自身写入 `SourceEffect`。直接调用 `DamageToEnemy` 且未提供 `options.Skill` 时来源字段为空。细节见[特效钩子](effects.md)。
+钩子中的 `DamageContext` 通过 `SourceSkill`、`SourceItem`、`SourceEffect` 记录本次伤害来源，并由 `IsMagicSkill`、`TriggerEffectsEnabled` 反映本次选项；`Effect.DamageToEnemy` 会把自身写入 `SourceEffect`。直接调用 `DamageToEnemy` 且未提供 `options.Skill` 时来源字段为空。
+
+`DamageContext` 另提供 `NestedDepth`（顶层 0，钩子内新发起的伤害逐层加 1，类型改写递归不额外加层）、`HitIndex` / `HitCount`（调用方显式声明的多段信息）和 `Record`（应用阶段完成后的 `DamageRecord` 拆解快照）。细节见[特效钩子](effects.md)。
 
 ## 坑
 
@@ -77,3 +79,4 @@
 | `EffectHooks_CanRedirectPhysicalDamageIntoMagical` | 伤害类型改写后走魔法公式（1000 → 750） |
 | `EffectHooks_AreIgnoredWhenTriggerEffectsIsOff` | `TriggerEffects = false` 时加值不生效 |
 | `HookContextTests` | 上下文来源字段、动作上下文与动作帧快照 |
+| `HookContextAdvancedTests` | 伤害嵌套深度、多段元数据与拆解快照 |

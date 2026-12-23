@@ -13,6 +13,7 @@ namespace FunGame.Core.Model.Queue
         private Character? _chainTurnActor;
         private Guid _chainTurnId;
         private bool _executingChainAction;
+        private ChainActionRequest? _activeChainRequest;
         private readonly Dictionary<Guid, ChainActionRequest> _chainRequests = [];
         private readonly Dictionary<Character, ChainCastContext> _chainCasts = [];
 
@@ -250,6 +251,7 @@ namespace FunGame.Core.Model.Queue
             }
             _chainRequests.Remove(requestId);
             _executingChainAction = true;
+            _activeChainRequest = request;
             ActionRecord? previous = _currentAction;
             ActionRecord confirmation = inActionLoop ? previous! : new(TotalRound)
             {
@@ -300,8 +302,17 @@ namespace FunGame.Core.Model.Queue
                         _chainCasts[actor] = new(request, original);
                         _castingSkills[actor] = skillTarget;
                         actor.CharacterState = CharacterState.Casting;
-                        OnCharacterPreCastSkillEvent(new SkillCastContext(this, actor)
-                        { DP = dp, SkillTarget = skillTarget, Skill = skill, Targets = targets, Grids = grids });
+                        SkillCastContext preCastCtx = new(this, actor)
+                        {
+                            DP = dp,
+                            SkillTarget = skillTarget,
+                            Skill = skill,
+                            Targets = targets,
+                            Grids = grids,
+                            Stage = SkillCastStage.PreCast
+                        };
+                        FillSkillCastContext(preCastCtx, actor, skill);
+                        OnCharacterPreCastSkillEvent(preCastCtx);
                         skill.OnSkillCasting(this, actor, targets, grids);
                         TriggerAfterCharacterStartCasting(actor, skill, targets);
                         // 钩子可以在发动时打断吟唱，此时收尾入口已恢复原硬直
@@ -324,8 +335,17 @@ namespace FunGame.Core.Model.Queue
                     else
                     {
                         CheckCanCast(actor, skill, out double cost);
-                        OnCharacterPreCastSkillEvent(new SkillCastContext(this, actor)
-                        { DP = dp, SkillTarget = skillTarget, Skill = skill, Targets = targets, Grids = grids });
+                        SkillCastContext preCastCtx = new(this, actor)
+                        {
+                            DP = dp,
+                            SkillTarget = skillTarget,
+                            Skill = skill,
+                            Targets = targets,
+                            Grids = grids,
+                            Stage = SkillCastStage.PreCast
+                        };
+                        FillSkillCastContext(preCastCtx, actor, skill);
+                        OnCharacterPreCastSkillEvent(preCastCtx);
                         skill.OnSkillCasting(this, actor, targets, grids);
                         TriggerAfterCharacterStartCasting(actor, skill, targets);
                         ExecuteSkillEffects(actor, dp, skillTarget, cost, ref hardness, ref checkProtected);
@@ -351,6 +371,7 @@ namespace FunGame.Core.Model.Queue
             finally
             {
                 _currentAction = previous;
+                _activeChainRequest = null;
                 _executingChainAction = false;
             }
         }

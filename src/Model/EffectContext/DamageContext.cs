@@ -105,5 +105,27 @@ namespace FunGame.Core.Model.EffectContext
         /// 本次伤害结算是否启用了特效钩子（对应 <see cref="DamageCalculationOptions.TriggerEffects"/>）
         /// </summary>
         public bool TriggerEffectsEnabled { get; internal set; } = false;
+
+        /// <summary>
+        /// 伤害结算嵌套层数：顶层伤害为 0，在伤害管线钩子内新发起的伤害逐层加 1
+        /// <para>只统计伤害结算嵌套；同一次结算的计算与应用阶段共享同一层数</para>
+        /// </summary>
+        public int NestedDepth { get; internal set; } = 0;
+
+        /// <summary>
+        /// 多段技能当前段索引（从 0 开始）；未由调用方声明多段时为 null
+        /// </summary>
+        public int? HitIndex { get; internal set; } = null;
+
+        /// <summary>
+        /// 多段技能总段数；未由调用方声明多段时为 null
+        /// </summary>
+        public int? HitCount { get; internal set; } = null;
+
+        /// <summary>
+        /// 伤害应用阶段完成后的拆解快照；计算阶段钩子与未经过队列的上下文为 null
+        /// <para>与 <see cref="DamageCalculationOptions.GetDamageRecord"/> 同源，限定只读使用，不得修改其中的字典</para>
+        /// </summary>
+        public DamageRecord? Record { get; internal set; } = null;
     }
 }

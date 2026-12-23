@@ -1,4 +1,4 @@
-# 特效钩子
+﻿# 特效钩子
 
 > 上级：[战斗结算](README.md) ｜ 源码：`src/Entity/Skill/Effect.cs`、`GamingQueue.EffectDispatch.cs`、`Api/EffectHookCache.cs`、`Model/EffectResult/`
 > 相关测试：`EffectTests`、`DamageCalculationTests.EffectHooks_*`
@@ -66,6 +66,52 @@
 
 `HealToTarget` 公开签名不变；队列内部重载额外接收来源分类与来源特效。直接调用队列公开入口且未提供技能或来源特效时，对应来源字段保持 null 或 `HealSourceKind.Unknown`。同队反补的死亡结算事件上下文同样带有 `KillingBlow`。
 
+## 进阶语义：嵌套、多段、施法阶段与低频上下文
+
+新增字段均为事件时刻的只读快照（`internal set`），未显式声明或无法取得时为 `null` / `0`，不用于伪造推断值。
+
+### 伤害域
+
+| 字段 | 语义 |
+| --- | --- |
+| `DamageContext.NestedDepth` | 伤害结算嵌套层数：顶层为 `0`，在伤害钩子内新发起的伤害逐层加 1；同一次结算的计算与应用阶段共享同一层数，物理与魔法互相改写的递归属于同一次结算，不额外加层 |
+| `DamageCalculationOptions.HitIndex` / `HitCount` | 多段技能当前段索引（从 0 开始）与总段数，由调用方显式声明，未声明为 `null`；Core 不按调用次数自动累加 |
+| `DamageContext.HitIndex` / `HitCount` | 从 `DamageCalculationOptions` 透传 |
+| `DamageContext.Record` | 伤害应用阶段完成后的 `DamageRecord` 拆解快照；计算阶段与未经过队列的上下文为 `null`；与 `DamageCalculationOptions.GetDamageRecord` 同源，按只读使用 |
+
+### 施法域
+
+`SkillCastContext` 新增 `Stage`（`SkillCastStage`）、`IsChainCast`、`TurnActor`、`ChainActionRequestId`、`RemainingCastTime`：
+
+| `Stage` | 对应节点 |
+| --- | --- |
+| `PreCast` | `OnCharacterPreCastSkillEvent`（预施法/进入吟唱） |
+| `Casting` | `OnSkillCasting`、`AfterCharacterStartCasting` |
+| `BeforeCasted` | `BeforeSkillCasted` |
+| `OnCasted` | `OnSkillCasted`、`OnCharacterCastSkillEvent`、`OnCharacterCastItemSkillEvent` |
+| `AfterCasted` | `AfterSkillCasted`、`AfterCharacterCastSkill` |
+| `Interrupted` | `BeforeSkillCastWillBeInterrupted`、`OnSkillCastInterrupted` |
+| `OutsideActivate` | `Effect.Activate` 二次触发、`Skill.OnSkillCasted(User, ...)` |
+
+- 所有 Core 创建点均填入 `Skill`，包含 `OnSkillCasting`、`BeforeSkillCasted`、`AfterSkillCasted`；
+- 协同申请开始吟唱、协同即时施放与协同吟唱结算的上下文 `IsChainCast = true`，`ChainActionRequestId` 贯穿同一申请全程；`TurnActor` 普通施放为施法者，协同施放为确认回合角色；
+- `RemainingCastTime` 仅在吟唱类阶段（`PreCast`、`Casting`、`Interrupted`）有值，`0` 表示吟唱已走完；非吟唱施放与其他阶段为 `null`；
+- `PreCast` 与 `Casting` 时成本（`Cost` / `MPCost` / `EPCost`）尚未结算，保持 `0`。
+
+### 治疗来源
+
+`HealSourceKind` 取值：`Unknown`、`Skill`、`Item`、`Lifesteal`、`Regeneration`、`Effect`、`Respawn`、`Other`。Core 内部路径：生命偷取治疗标 `Lifesteal`；有技能时按 `skill.Item` 区分 `Skill` / `Item`；无技能但有来源特效时标 `Effect`；无技能与特效来源的复活治疗标 `Respawn`。`Regeneration` 与 `Other` 不由 Core 自动推断。
+
+### 低频上下文
+
+| 上下文 | 新增字段 | 语义 |
+| --- | --- | --- |
+| `HardnessContext` | `NormalAttack`、`IsNormalAttack` | 普通攻击硬直填 `actor.NormalAttack` 且 `IsNormalAttack = true`；技能硬直为 `null` / `false` |
+| `SelectionContext` | `DP`、`Item`、`IsNormalAttack` | 本次选择时行动角色的决策点（只读）与关联物品；物品主动技能选择填对应物品；普攻选择 `IsNormalAttack = true` |
+| `ItemUseContext` | `MPCost`、`EPCost`、`RemainUseTimes` | 本次使用实际扣除的 MP / EP（免费或无消耗为 0），以及使用结算后的剩余次数 |
+| `DispelContext` | `SourceSkill`、`SourceEffect` | 执行驱散的来源技能与特效；`SourceEffect` 与 `DispellerEffect` 同值 |
+| `MoveContext` | `OriginGrid` | 移动前起始格快照；无地图或无法确定起点时为 `null` |
+
 ## 挂载与去重
 
 - `Effect.AddToCharacter(target)`：加进 `Character.Effects`（`HashSet`），**只有首次加入**才触发 `OnEffectGained`；
@@ -111,3 +157,5 @@
 | `DamageCalculationTests.EffectHooks_*` | 钩子介入位置与 `TriggerEffects` 开关 |
 | `HookContextTests` | 伤害/护盾/偷取/治疗/死亡上下文来源、动作上下文与动作帧 |
 | `HookContextMapTests` | 死亡格、死亡前最近有效伤害、协同行动上下文与动作帧 |
+| `HookContextAdvancedTests` | 嵌套伤害层级、多段元数据、应用后拆解快照、施法阶段与协同归属、硬直/选择/物品/驱散来源 |
+| `HookContextAdvancedQueueTests` | 移动起点格、协同施法各阶段与归属、打断时的阶段与剩余吟唱时间 |

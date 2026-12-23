@@ -1,4 +1,4 @@
-using System.Buffers.Binary;
+﻿using System.Buffers.Binary;
 using System.Security.Cryptography;
 using FunGame.Core.Api;
 using FunGame.Core.Controller;
@@ -395,6 +395,11 @@ namespace FunGame.Core.Model.Queue
         /// 各角色最近一次有效伤害的来源快照，用于死亡上下文记录致死来源
         /// </summary>
         private readonly Dictionary<Character, KillingBlow> _lastEffectiveDamages = [];
+
+        /// <summary>
+        /// 当前正在执行的伤害结算嵌套计数
+        /// </summary>
+        private int _damageNestingDepth = 0;
 
         /// <summary>
         /// 回合记录外发通道
@@ -1441,7 +1446,8 @@ namespace FunGame.Core.Model.Queue
                         Teammates = teammates,
                         Skills = skills,
                         ContinuousKilling = continuousKillingTemp,
-                        EarnedMoney = earnedMoneyTemp
+                        EarnedMoney = earnedMoneyTemp,
+                        DP = dp
                     };
                     TriggerAlterSelectListBeforeAction(character, selectListCtx);
                     enemys = selectListCtx.Enemys;
@@ -1813,7 +1819,7 @@ namespace FunGame.Core.Model.Queue
                             }
                             else
                             {
-                                skill = OnSelectSkillEvent(new SelectionContext(this, character) { Skills = skills });
+                                skill = OnSelectSkillEvent(new SelectionContext(this, character) { Skills = skills, DP = dp });
                             }
                             if (skill is null && IsCharacterInAIControlling(character) && skills.Count > 0)
                             {
@@ -1881,7 +1887,17 @@ namespace FunGame.Core.Model.Queue
 
                                             character.CharacterState = CharacterState.Casting;
                                             SkillTarget skillTarget = new(skill, targets, grids);
-                                            OnCharacterPreCastSkillEvent(new SkillCastContext(this, character) { DP = dp, SkillTarget = skillTarget, Skill = skill, Targets = targets, Grids = grids });
+                                            SkillCastContext magicPreCastCtx = new(this, character)
+                                            {
+                                                DP = dp,
+                                                SkillTarget = skillTarget,
+                                                Skill = skill,
+                                                Targets = targets,
+                                                Grids = grids,
+                                                Stage = SkillCastStage.PreCast
+                                            };
+                                            FillSkillCastContext(magicPreCastCtx, character, skill);
+                                            OnCharacterPreCastSkillEvent(magicPreCastCtx);
 
                                             _castingSkills[character] = skillTarget;
                                             baseTime += skill.RealCastTime;
@@ -1975,7 +1991,17 @@ namespace FunGame.Core.Model.Queue
                                             decided = true;
 
                                             SkillTarget skillTarget = new(skill, targets, grids);
-                                            OnCharacterPreCastSkillEvent(new SkillCastContext(this, character) { DP = dp, SkillTarget = skillTarget, Skill = skill, Targets = targets, Grids = grids });
+                                            SkillCastContext skillPreCastCtx = new(this, character)
+                                            {
+                                                DP = dp,
+                                                SkillTarget = skillTarget,
+                                                Skill = skill,
+                                                Targets = targets,
+                                                Grids = grids,
+                                                Stage = SkillCastStage.PreCast
+                                            };
+                                            FillSkillCastContext(skillPreCastCtx, character, skill);
+                                            OnCharacterPreCastSkillEvent(skillPreCastCtx);
 
                                             skill.OnSkillCasting(this, character, targets, grids);
 
@@ -2136,7 +2162,7 @@ namespace FunGame.Core.Model.Queue
                         }
                         else
                         {
-                            item = OnSelectItemEvent(new SelectionContext(this, character) { Items = items });
+                            item = OnSelectItemEvent(new SelectionContext(this, character) { Items = items, DP = dp });
                         }
                         if (item is null && IsCharacterInAIControlling(character) && items.Count > 0)
                         {
@@ -2721,8 +2747,13 @@ namespace FunGame.Core.Model.Queue
             }
             else
             {
-                ctx = options.Context = new DamageContext(this, actor, enemy);
+                ctx = options.Context = new DamageContext(this, actor, enemy)
+                {
+                    NestedDepth = Math.Max(0, _damageNestingDepth - 1)
+                };
             }
+            // 应用阶段完成前，复用的快照不应保留上一次结算的拆解结果
+            ctx.Record = null;
             // 复用同一结算快照时按当前选项刷新来源字段，避免跨目标或嵌套结算保留旧值
             FillDamageSource(ctx, options);
             return ctx;
@@ -2741,6 +2772,7 @@ namespace FunGame.Core.Model.Queue
         /// <param name="options"></param>
         public void DamageToEnemy(Character actor, Character enemy, double damage, bool isNormalAttack, DamageType damageType = DamageType.Physical, MagicType magicType = MagicType.None, DamageResult damageResult = DamageResult.Normal, DamageCalculationOptions? options = null)
         {
+            using DamageNestingScope damageNesting = EnterDamageNesting();
             // 如果敌人在结算伤害之前就已经死亡，将不会继续下去
             if (enemy.HP <= 0)
             {
@@ -2771,6 +2803,7 @@ namespace FunGame.Core.Model.Queue
             Dictionary<Effect, double> totalDamageBonus = [];
             // 复用伤害计算阶段建立的快照（未经过计算时新建），使应用阶段与计算阶段观察同一份持续更新的上下文
             DamageContext ctx = GetDamageContext(options, actor, enemy);
+            ctx.NestedDepth = Math.Max(0, _damageNestingDepth - 1);
             ctx.Damage = damage;
             ctx.IsNormalAttack = isNormalAttack;
             ctx.DamageType = damageType;
@@ -3017,6 +3050,7 @@ namespace FunGame.Core.Model.Queue
                     string strDamageMessage = $"[ {enemy} ] 受到了 {actualDamage:0.##} 点{damageTypeString}！{shieldMsg}";
                     DamageContext applyDamageCtx = new(this, enemy, actor)
                     {
+                        NestedDepth = ctx.NestedDepth,
                         Damage = damage,
                         ActualDamage = actualDamage,
                         IsNormalAttack = isNormalAttack,
@@ -3085,6 +3119,7 @@ namespace FunGame.Core.Model.Queue
                         // 受击者视角：Actor 为受击者，此为既有语义（模组据此判定归属），不并入共用快照
                         DamageContext enemyEPCtx = new(this, enemy, actor)
                         {
+                            NestedDepth = ctx.NestedDepth,
                             BaseEP = ep,
                             Damage = ctx.Damage,
                             ActualDamage = actualDamage,
@@ -3138,8 +3173,13 @@ namespace FunGame.Core.Model.Queue
             LastRound.Dice[enemy] = ctx.Dice;
             _currentAction?.Dice[enemy] = ctx.Dice;
 
+            DamageRecord damageRecord = options.GetDamageRecord(damageType, damageResult);
+            ctx.Record = damageRecord;
+
             DamageContext damageEventCtx = new(this, actor, enemy)
             {
+                NestedDepth = ctx.NestedDepth,
+                Record = damageRecord,
                 Damage = damage,
                 ActualDamage = actualDamage,
                 IsNormalAttack = isNormalAttack,
@@ -3446,7 +3486,8 @@ namespace FunGame.Core.Model.Queue
                 return;
             }
 
-            HealSourceKind resolvedKind = ResolveHealSourceKind(skill, sourceKind, sourceEffect);
+            bool isDead = target.HP <= 0;
+            HealSourceKind resolvedKind = ResolveHealSourceKind(skill, sourceKind, sourceEffect, isDead && canRespawn);
             HealContext healCtx = new(this, actor, target)
             {
                 Heal = heal,
@@ -3463,7 +3504,6 @@ namespace FunGame.Core.Model.Queue
                 return;
             }
 
-            bool isDead = target.HP <= 0;
             List<string> healStrings = [];
             healStrings.Add($"{heal:0.##}（{(skill is null ? $"生命偷取：{actor.Lifesteal * 100:0.##}%" : skill.Name)}）");
 
@@ -3554,7 +3594,7 @@ namespace FunGame.Core.Model.Queue
                 SourceSkill = skill,
                 SourceItem = skill?.Item,
                 SourceEffect = sourceEffect,
-                SourceKind = resolvedKind
+                SourceKind = ResolveHealSourceKind(skill, sourceKind, sourceEffect, isRespawn)
             });
         }
 
@@ -3618,6 +3658,11 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public (List<Character>, List<Grid>) GetSelectedSkillTargetsList(Character character, Skill skill, List<Character> enemys, List<Character> teammates, List<Grid> castRange, List<Character> allEnemys, List<Character> allTeammates, AIDecision? aiDecision)
         {
+            return GetSelectedSkillTargetsList(character, skill, enemys, teammates, castRange, allEnemys, allTeammates, aiDecision, skill.Item);
+        }
+
+        private (List<Character>, List<Grid>) GetSelectedSkillTargetsList(Character character, Skill skill, List<Character> enemys, List<Character> teammates, List<Grid> castRange, List<Character> allEnemys, List<Character> allTeammates, AIDecision? aiDecision, Item? item)
+        {
             List<Character> targets = [];
             List<Grid> grids = [];
             // 对于非战棋模式，我们会把它退回到指向性目标选择器
@@ -3626,7 +3671,7 @@ namespace FunGame.Core.Model.Queue
                 if (aiDecision != null) grids = aiDecision.TargetGrids;
                 if (grids.Count == 0)
                 {
-                    grids = SelectNonDirectionalSkillTargetGrid(character, skill, enemys, teammates, castRange);
+                    grids = SelectNonDirectionalSkillTargetGrid(character, skill, enemys, teammates, castRange, item);
                 }
                 if (grids.Count > 0)
                 {
@@ -3638,7 +3683,7 @@ namespace FunGame.Core.Model.Queue
                 if (aiDecision != null) targets = aiDecision.Targets;
                 if (targets.Count == 0)
                 {
-                    targets = SelectTargets(character, skill, allEnemys, allTeammates, enemys, teammates, castRange);
+                    targets = SelectTargets(character, skill, allEnemys, allTeammates, enemys, teammates, castRange, item);
                 }
                 if (skill.CanSelectTargetRange > 0)
                 {
@@ -3737,7 +3782,7 @@ namespace FunGame.Core.Model.Queue
                 if (skill != null)
                 {
                     skill.GamingQueue = this;
-                    (List<Character> targets, List<Grid> grids) = GetSelectedSkillTargetsList(character, skill, enemys, teammates, castRange, allEnemys, allTeammates, aiDecision);
+                    (List<Character> targets, List<Grid> grids) = GetSelectedSkillTargetsList(character, skill, enemys, teammates, castRange, allEnemys, allTeammates, aiDecision, item);
 
                     if (targets.Count > 0)
                     {
@@ -3773,11 +3818,12 @@ namespace FunGame.Core.Model.Queue
         {
             if (target.Id != -1)
             {
+                Grid? originGrid = _map?.GetCharacterCurrentGrid(character) ?? startGrid;
                 int steps = _map?.CharacterMove(character, startGrid, target) ?? -1;
                 if (steps > 0)
                 {
                     WriteLine($"[ {character} ] 移动了 {steps} 步！");
-                    OnCharacterMoveEvent(new MoveContext(this, character, dp) { Target = target });
+                    OnCharacterMoveEvent(new MoveContext(this, character, dp) { Target = target, OriginGrid = originGrid });
                     return true;
                 }
             }
@@ -3859,7 +3905,14 @@ namespace FunGame.Core.Model.Queue
         public Grid SelectTargetGrid(Character character, List<Character> enemys, List<Character> teammates, GameMap map, List<Grid> moveRange)
         {
             TriggerBeforeSelectTargetGrid(character, enemys, teammates, map, moveRange);
-            SelectionContext selectGridCtx = new(this, character) { Enemys = enemys, Teammates = teammates, Map = map, MoveRange = moveRange };
+            SelectionContext selectGridCtx = new(this, character)
+            {
+                Enemys = enemys,
+                Teammates = teammates,
+                Map = map,
+                MoveRange = moveRange,
+                DP = _decisionPoints.GetValueOrDefault(character)
+            };
             Grid target = OnSelectTargetGridEvent(selectGridCtx);
             if (target.Id != -1)
             {
@@ -3888,6 +3941,11 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public List<Character> SelectTargets(Character caster, Skill skill, List<Character> allEnemys, List<Character> allTeammates, List<Character> enemys, List<Character> teammates, List<Grid> castRange)
         {
+            return SelectTargets(caster, skill, allEnemys, allTeammates, enemys, teammates, castRange, skill.Item);
+        }
+
+        private List<Character> SelectTargets(Character caster, Skill skill, List<Character> allEnemys, List<Character> allTeammates, List<Character> enemys, List<Character> teammates, List<Grid> castRange, Item? item)
+        {
             SelectionContext selectCtx = new(this, caster)
             {
                 Skill = skill,
@@ -3895,7 +3953,9 @@ namespace FunGame.Core.Model.Queue
                 AllTeammates = allTeammates,
                 Enemys = enemys,
                 Teammates = teammates,
-                CastRange = castRange
+                CastRange = castRange,
+                DP = _decisionPoints.GetValueOrDefault(caster),
+                Item = item
             };
             TriggerAlterSelectListBeforeSelection(caster, selectCtx);
             enemys = selectCtx.Enemys;
@@ -3921,7 +3981,21 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public List<Grid> SelectNonDirectionalSkillTargetGrid(Character caster, Skill skill, List<Character> enemys, List<Character> teammates, List<Grid> castRange)
         {
-            List<Grid> targets = OnSelectNonDirectionalSkillTargetsEvent(new SelectionContext(this, caster) { Skill = skill, Enemys = enemys, Teammates = teammates, CastRange = castRange });
+            return SelectNonDirectionalSkillTargetGrid(caster, skill, enemys, teammates, castRange, skill.Item);
+        }
+
+        private List<Grid> SelectNonDirectionalSkillTargetGrid(Character caster, Skill skill, List<Character> enemys, List<Character> teammates, List<Grid> castRange, Item? item)
+        {
+            SelectionContext selectCtx = new(this, caster)
+            {
+                Skill = skill,
+                Enemys = enemys,
+                Teammates = teammates,
+                CastRange = castRange,
+                DP = _decisionPoints.GetValueOrDefault(caster),
+                Item = item
+            };
+            List<Grid> targets = OnSelectNonDirectionalSkillTargetsEvent(selectCtx);
             if (targets.Count == 0 && IsCharacterInAIControlling(caster) && castRange.Count > 0)
             {
                 targets = skill.SelectNonDirectionalTargets(caster, castRange.OrderBy(r => Random.Next()).FirstOrDefault(r => r.Characters.Count > 0) ?? castRange.First(), skill.SelectIncludeCharacterGrid);
@@ -3946,6 +4020,8 @@ namespace FunGame.Core.Model.Queue
             {
                 Skill = attack,
                 NormalAttack = attack,
+                IsNormalAttack = true,
+                DP = _decisionPoints.GetValueOrDefault(character),
                 AllEnemys = allEnemys,
                 AllTeammates = allTeammates,
                 Enemys = enemys,
@@ -4055,6 +4131,7 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public DamageResult CalculatePhysicalDamage(Character actor, Character enemy, bool isNormalAttack, double expectedDamage, out double finalDamage, ref int changeCount, ref DamageCalculationOptions? options)
         {
+            using DamageNestingScope damageNesting = EnterDamageNesting();
             options ??= new(actor);
             if (options.ExpectedDamage == 0) options.ExpectedDamage = expectedDamage;
             DamageType damageType = DamageType.Physical;
@@ -4078,7 +4155,16 @@ namespace FunGame.Core.Model.Queue
                     if (damageType == DamageType.Magical)
                     {
                         changeCount++;
-                        return CalculateMagicalDamage(actor, enemy, isNormalAttack, magicType, expectedDamage, out finalDamage, ref changeCount, ref options);
+                        // 类型转换属于同一次伤害结算，不额外累计嵌套层数
+                        _damageNestingDepth--;
+                        try
+                        {
+                            return CalculateMagicalDamage(actor, enemy, isNormalAttack, magicType, expectedDamage, out finalDamage, ref changeCount, ref options);
+                        }
+                        finally
+                        {
+                            _damageNestingDepth++;
+                        }
                     }
                 }
 
@@ -4170,6 +4256,7 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         public DamageResult CalculateMagicalDamage(Character actor, Character enemy, bool isNormalAttack, MagicType magicType, double expectedDamage, out double finalDamage, ref int changeCount, ref DamageCalculationOptions? options)
         {
+            using DamageNestingScope damageNesting = EnterDamageNesting();
             options ??= new(actor);
             if (options.ExpectedDamage == 0) options.ExpectedDamage = expectedDamage;
             DamageType damageType = DamageType.Magical;
@@ -4192,7 +4279,16 @@ namespace FunGame.Core.Model.Queue
                     if (damageType == DamageType.Physical)
                     {
                         changeCount++;
-                        return CalculatePhysicalDamage(actor, enemy, isNormalAttack, expectedDamage, out finalDamage, ref changeCount, ref options);
+                        // 类型转换属于同一次伤害结算，不额外累计嵌套层数
+                        _damageNestingDepth--;
+                        try
+                        {
+                            return CalculatePhysicalDamage(actor, enemy, isNormalAttack, expectedDamage, out finalDamage, ref changeCount, ref options);
+                        }
+                        finally
+                        {
+                            _damageNestingDepth++;
+                        }
                     }
                 }
 
@@ -4483,9 +4579,10 @@ namespace FunGame.Core.Model.Queue
             if (!_interruptingCasts.Add(caster)) return;
             try
             {
-                SkillCastContext interruptCtx = new(this, caster) { Skill = target.Skill, Interrupter = interrupter };
-                if (!TriggerBeforeSkillCastWillBeInterrupted(caster, interrupter, interruptCtx)) return;
                 double remaining = GetRemainingCastTime(caster, target.Skill);
+                SkillCastContext interruptCtx = new(this, caster) { Skill = target.Skill, Interrupter = interrupter, Stage = SkillCastStage.Interrupted };
+                FillSkillCastContext(interruptCtx, caster, target.Skill, remaining);
+                if (!TriggerBeforeSkillCastWillBeInterrupted(caster, interrupter, interruptCtx)) return;
                 CastTermination? termination = TerminateCast(caster, CastTerminationReason.Interrupted,
                     $"[ {caster} ] 的 [ {target.Skill.Name} ] 施法被 [ {interrupter} ] 打断了！");
                 if (termination is null) return;
