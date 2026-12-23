@@ -1,12 +1,12 @@
-﻿using System.Collections.Concurrent;
-using FunGame.Core.Entity;
+﻿using FunGame.Core.Entity;
 using FunGame.Core.Interface.Entity;
 using FunGame.Core.Library.Common;
 using FunGame.Core.Library.Constant;
+using FunGame.Core.Model.DecisionTable;
 using FunGame.Core.Model.EffectContext;
 using FunGame.Core.Model.Framework;
-using FunGame.Core.Model.DecisionTable;
 using FunGame.Core.Model.Queue;
+using System.Collections.Concurrent;
 
 namespace FunGame.Core.Controller
 {
@@ -724,11 +724,9 @@ namespace FunGame.Core.Controller
         }
 
         // 比较候选目标序列的稳定入场顺序；未绑定队列的角色再按 Guid 兜底
-        private readonly struct DecisionTargetsOrder : IComparable<DecisionTargetsOrder>
+        private readonly struct DecisionTargetsOrder(IReadOnlyList<Character> targets) : IComparable<DecisionTargetsOrder>
         {
-            private readonly IReadOnlyList<Character> _targets;
-
-            public DecisionTargetsOrder(IReadOnlyList<Character> targets) => _targets = targets;
+            private readonly IReadOnlyList<Character> _targets = targets;
 
             public int CompareTo(DecisionTargetsOrder other)
             {
@@ -746,11 +744,9 @@ namespace FunGame.Core.Controller
         }
 
         // 比较候选目标格序列的 Id 顺序
-        private readonly struct DecisionGridsOrder : IComparable<DecisionGridsOrder>
+        private readonly struct DecisionGridsOrder(IReadOnlyList<Grid> grids) : IComparable<DecisionGridsOrder>
         {
-            private readonly IReadOnlyList<Grid> _grids;
-
-            public DecisionGridsOrder(IReadOnlyList<Grid> grids) => _grids = grids;
+            private readonly IReadOnlyList<Grid> _grids = grids;
 
             public int CompareTo(DecisionGridsOrder other)
             {

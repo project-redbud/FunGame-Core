@@ -19,7 +19,7 @@ namespace FunGame.Core.Controller
         public double RepeatedPositionPenalty { get; set; } = 1;
         /// <summary>语义估值扩展；返回 null 使用内置估值，回调不得改变战斗状态。</summary>
         public event Func<DecisionEvaluationContext, DecisionPlan, double?>? EvaluatePlanEvent;
-        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Character, MovementHistory> _movementHistory = new();
+        private readonly System.Runtime.CompilerServices.ConditionalWeakTable<Character, MovementHistory> _movementHistory = [];
 
         private sealed class MovementHistory
         {
@@ -37,7 +37,7 @@ namespace FunGame.Core.Controller
                 while (history.Previous.Count > 3) history.Previous.Dequeue();
             }
             history.Current = grid.Id;
-            return history.Previous.ToArray();
+            return [.. history.Previous];
         }
 
         private AIDecision DecidePlannedAction(DecisionEvaluationContext context, double itemWeight, double skillWeight, double attackWeight)
