@@ -4,6 +4,7 @@ using FunGame.Core.Api;
 using FunGame.Core.Controller;
 using FunGame.Core.Entity;
 using FunGame.Core.Interface.Base;
+using FunGame.Core.Library.Common;
 using FunGame.Core.Library.Constant;
 using FunGame.Core.Model.EffectContext;
 using FunGame.Core.Model.EffectResult;
@@ -426,7 +427,7 @@ namespace FunGame.Core.Model.Queue
             WriteLine ??= new Action<string>(Console.WriteLine);
             _enableAI = enableAI;
             Seed = seed ?? Random.Shared.Next();
-            Random = new(Seed);
+            Random = new SplitMix64Random(Seed);
             if (map != null)
             {
                 LoadGameMap(map);
@@ -450,7 +451,7 @@ namespace FunGame.Core.Model.Queue
             WriteLine ??= new Action<string>(Console.WriteLine);
             _enableAI = enableAI;
             Seed = seed ?? Random.Shared.Next();
-            Random = new(Seed);
+            Random = new SplitMix64Random(Seed);
             if (map != null)
             {
                 LoadGameMap(map);

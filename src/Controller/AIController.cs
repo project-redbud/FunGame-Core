@@ -1,6 +1,7 @@
 ﻿using System.Collections.Concurrent;
 using FunGame.Core.Entity;
 using FunGame.Core.Interface.Entity;
+using FunGame.Core.Library.Common;
 using FunGame.Core.Library.Constant;
 using FunGame.Core.Model.EffectContext;
 using FunGame.Core.Model.Framework;
@@ -200,7 +201,7 @@ namespace FunGame.Core.Controller
                 Grid currentMoveGrid = potentialMoveGrid;
                 // 每个移动格持有独立的确定性随机源：既避免并行共享同一 Random 实例的线程安全问题，
                 // 也保证同一 Seed 下的评估序列与结果不依赖线程调度顺序
-                Random gridRandom = new(DeriveRandomSeed(_queue.Seed, decisionSerial, currentMoveGrid));
+                Random gridRandom = new SplitMix64Random(DeriveRandomSeed(_queue.Seed, decisionSerial, currentMoveGrid));
                 Task task = Task.Run(async () =>
                 {
                     await semaphore.WaitAsync();
