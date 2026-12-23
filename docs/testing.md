@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 585 个运行用例、56 个测试类。包含测试用例的 C# 源文件共 48 个，另有 4 个夹具与辅助文件，共 52 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 604 个运行用例、58 个测试类。包含测试用例的 C# 源文件共 50 个，另有 4 个夹具与辅助文件，共 54 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 24 | 2 | 22 | 230 | 325 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 25 | 2 | 23 | 233 | 338 |
 | [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 8 | 1 | 8 | 81 | 84 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 61 | 81 |
-| [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 9 | 0 | 19 | 71 | 95 |
-| 合计 | 48 | 4 | 56 | 443 | 585 |
+| [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 77 | 101 |
+| 合计 | 50 | 4 | 58 | 452 | 604 |
 
 ## 复核命令
 
@@ -57,6 +57,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `DecisionTableTests` | [DecisionTableTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableTests.cs) | 15 | 18 |
 | `HookContextAdvancedQueueTests` | [HookContextAdvancedQueueTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextAdvancedQueueTests.cs) | 3 | 3 |
 | `HookContextMapTests` | [HookContextMapTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextMapTests.cs) | 2 | 2 |
+| `SeedReproducibilityTests` | [SeedReproducibilityTests.cs](../tests/FunGame.Core.Tests.Queue/SeedReproducibilityTests.cs) | 3 | 13 |
 | `TeamQueueTests` | [TeamQueueTests.cs](../tests/FunGame.Core.Tests.Queue/TeamQueueTests.cs) | 6 | 6 |
 
 ## Combat
@@ -105,6 +106,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `RoundRecordCostTests` | [RoundRecordCostTests.cs](../tests/FunGame.Core.Tests.Infrastructure/RoundRecordCostTests.cs) | 5 | 8 |
 | `RoundRecordTests` | [EventCenterAndRecordTests.cs](../tests/FunGame.Core.Tests.Infrastructure/EventCenterAndRecordTests.cs) | 4 | 4 |
 | `SkillExtensionTests` | [EventCenterAndRecordTests.cs](../tests/FunGame.Core.Tests.Infrastructure/EventCenterAndRecordTests.cs) | 2 | 2 |
+| `SplitMix64RandomTests` | [SplitMix64RandomTests.cs](../tests/FunGame.Core.Tests.Infrastructure/SplitMix64RandomTests.cs) | 6 | 6 |
 | `UnitAttributeSerializationTests` | [UnitAttributeSerializationTests.cs](../tests/FunGame.Core.Tests.Infrastructure/UnitAttributeSerializationTests.cs) | 3 | 5 |
 | `VerificationTests` | [CalculationAndUtilityTests.cs](../tests/FunGame.Core.Tests.Infrastructure/CalculationAndUtilityTests.cs) | 2 | 4 |
 

@@ -1,4 +1,5 @@
 using FunGame.Core.Entity;
+using FunGame.Core.Library.Common;
 using FunGame.Core.Library.Constant;
 using FunGame.Core.Model;
 using FunGame.Core.Model.DecisionTable;
@@ -91,7 +92,7 @@ namespace FunGame.Core.Controller
             double Weight(CharacterActionType type) => type switch { CharacterActionType.NormalAttack => attackWeight, CharacterActionType.UseItem => itemWeight, _ => skillWeight };
             List<IGrouping<CharacterActionType, DecisionPlan>> groups = [.. near.GroupBy(p => p.Decision.ActionType).Where(g => double.IsFinite(Weight(g.Key)) && Weight(g.Key) > 0)];
             if (groups.Count == 0) return sorted[0].Decision;
-            Random random = new(DeriveRandomSeed(_queue.Seed, Interlocked.Increment(ref _decisionSerial), context.TurnOrigin ?? Grid.Empty));
+            Random random = new SplitMix64Random(DeriveRandomSeed(_queue.Seed, Interlocked.Increment(ref _decisionSerial), context.TurnOrigin ?? Grid.Empty));
             double maxWeight = groups.Max(g => Weight(g.Key));
             double draw = random.NextDouble() * groups.Sum(g => Weight(g.Key) / maxWeight);
             IGrouping<CharacterActionType, DecisionPlan> chosen = groups[^1];

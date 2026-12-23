@@ -1,7 +1,7 @@
-# 基础设施
+﻿# 基础设施
 
 > **面向**：要改 `src/Api/`、`src/Library/` 的开发者。
-> **测试**：[`tests/FunGame.Core.Tests.Infrastructure`](../../tests/FunGame.Core.Tests.Infrastructure)（95 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Infrastructure`](../../tests/FunGame.Core.Tests.Infrastructure)（101 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -23,6 +23,7 @@
 | `Api/Attribute.cs` | `[InitRequired]` / `[InitOptional]` 标记（用于初始化流程识别） |
 | `Api/EffectHookCache.cs` | 特效钩子重写缓存（`internal`） |
 | `Library/Constant/` | 枚举与常量、名称映射家族（`SkillSet` / `ItemSet` / `CharacterSet` / `RoomSet`） |
+| `Library/Common/SplitMix64Random.cs` | 基于 SplitMix64 的确定性 `Random` 子类（队列与 AI 随机源） |
 | `Library/Common/JsonConverter/` | 各实体的 `JsonConverter`（基类 `BaseEntityConverter<T>`） |
 | `Library/Exception/` | 框架异常（带 `#100xx` 错误码）与 `GetErrorInfo()` |
 | `Library/Module/` | `CharacterModule` / `SkillModule` / `ItemModule` 与 `Example/` 示例实现 |
@@ -44,6 +45,7 @@
 | 测试类 | 守什么 |
 | --- | --- |
 | `CalculationTests`、`NetworkUtilityTests`、`EncryptionTests`、`VerificationTests`、`DateTimeUtilityTests`、`LinqExtensionTests` | 工具箱的边界与已知向量（如 MD5/SHA256） |
+| `SplitMix64RandomTests` | SplitMix64 固定向量、各类取值边界、字节填充与同种子重复性 |
 | `JsonServiceTests`、`JsonConverterTests` | 全局选项、往返、转换器回填与 `Values` 通道 |
 | `CharacterAttributeSerializationTests`、`UnitAttributeSerializationTests` | 点数与比例、派生字段排除、资源延迟回填及 User / Inventory 嵌套往返 |
 | `JsonToolRegistrationTests` | 每个 JsonTool 实例独立维护选项与转换器列表 |
