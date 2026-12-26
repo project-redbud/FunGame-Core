@@ -182,9 +182,29 @@ namespace FunGame.Core.Entity
         }
 
         /// <summary>
-        /// 可豁免持续时间（每次减半/一回合）
+        /// 可豁免持续时间：为 true 时在自身回合开始时进行持续豁免检定
         /// </summary>
         public virtual bool ExemptDuration { get; set; } = false;
+
+        /// <summary>
+        /// 是否在施加时自动进行豁免检定；检定通过按本特效分别抵消，不影响同技能的其他特效
+        /// </summary>
+        public virtual bool ExemptOnApply { get; set; } = false;
+
+        /// <summary>
+        /// 豁免成功时减少持续时间的最小百分比（含端点），默认取自游戏平衡常数
+        /// </summary>
+        public virtual int ExemptionDurationReduceMinPercent { get; set; } = General.GameplayEquilibriumConstant.ExemptionDurationReduceMinPercent;
+
+        /// <summary>
+        /// 豁免成功时减少持续时间的最大百分比（含端点），默认取自游戏平衡常数
+        /// </summary>
+        public virtual int ExemptionDurationReduceMaxPercent { get; set; } = General.GameplayEquilibriumConstant.ExemptionDurationReduceMaxPercent;
+
+        /// <summary>
+        /// 豁免成功时减少的持续回合数，默认取自游戏平衡常数
+        /// </summary>
+        public virtual int ExemptionTurnReduce { get; set; } = General.GameplayEquilibriumConstant.ExemptionTurnReduce;
 
         /// <summary>
         /// 魔法效能% [ 来自技能 ]

@@ -414,11 +414,6 @@ namespace FunGame.Core.Entity
         public Item? Item { get; set; } = null;
 
         /// <summary>
-        /// 设置该属性可以由框架自动进行豁免检定
-        /// </summary>
-        public virtual Effect? EffectForExemptionCheck { get; set; } = null;
-
-        /// <summary>
         /// 继承此类实现时，调用基类的构造函数
         /// </summary>
         /// <param name="type"></param>
@@ -836,17 +831,6 @@ namespace FunGame.Core.Entity
         public void OnSkillCasted(IGamingQueue queue, Character caster, List<Character> targets, List<Grid> grids)
         {
             GamingQueue = queue;
-            if (EffectForExemptionCheck != null)
-            {
-                Character[] exemptionTargets = [.. targets];
-                foreach (Character target in exemptionTargets)
-                {
-                    if (!GamingQueue.CheckExemption(target, caster, EffectForExemptionCheck, true))
-                    {
-                        targets.Remove(target);
-                    }
-                }
-            }
             // 同一流程共用一份上下文：状态栏钩子与技能特效组钩子观察到同一份、且随目标筛选持续更新的快照
             SkillCastContext ctx = new(queue, caster) { Skill = this, Targets = targets, Grids = grids, Others = Values, Stage = SkillCastStage.OnCasted };
             if (queue is FunGame.Core.Model.Queue.GamingQueue castQueue) castQueue.FillSkillCastContext(ctx, caster, this);
@@ -868,7 +852,23 @@ namespace FunGame.Core.Entity
             {
                 e.GamingQueue = GamingQueue;
                 e.RecordEffectTriggeredIfOverridden(nameof(Effect.OnSkillCasted), caster);
-                e.OnSkillCasted(ctx);
+                if (e.Exemptable && e.ExemptOnApply)
+                {
+                    List<Character> allTargets = ctx.Targets;
+                    ctx.Targets = [.. allTargets.Where(target => !GamingQueue.CheckExemption(target, caster, e, true))];
+                    try
+                    {
+                        e.OnSkillCasted(ctx);
+                    }
+                    finally
+                    {
+                        ctx.Targets = allTargets;
+                    }
+                }
+                else
+                {
+                    e.OnSkillCasted(ctx);
+                }
             }
         }
 
