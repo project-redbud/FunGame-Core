@@ -1,7 +1,7 @@
 # 免疫与护盾
 
-> 上级：[战斗结算](README.md) ｜ 源码：`GamingQueue.cs` 的 `DamageToEnemy` 免疫/护盾段、`Entity/Character/Shield.cs`
-> 相关测试：`DamagePipelineTests`
+> 上级：[战斗结算](README.md) ｜ 源码：`GamingQueue.cs` 的 `DamageToEnemy` 免疫/护盾段、`CheckExemption`、`Entity/Character/Shield.cs`
+> 相关测试：`DamagePipelineTests`、`ExemptionRulesTests`
 
 ## 一句话结论
 
@@ -73,6 +73,20 @@ if (damageType != DamageType.True && options.CalculateShield)   // 进入护盾�
 | `options.CalculateShield = false` | ❌ 伤害全额落到 HP |
 | 真实伤害 | ❌ 全额落到 HP |
 
+## 豁免
+
+豁免检定统一由 `GamingQueue.CheckExemption(character, source, effect, isEvade)` 处理：角色对应属性豁免率（`STRExemption` / `AGIExemption` / `INTExemption`）加上 `OnExemptionCheck` 钩子的 `ThrowingBonusDelta`，经 `Calculation.PercentageCheck` 夹到 `[0,1]` 后与 `Random.NextDouble()` 比较；`SkipExemptionCheck` 跳过检定。
+
+| 路径 | 触发 | 成功结果 |
+| --- | --- | --- |
+| 施加时抵消（`isEvade = true`） | `Skill.OnSkillCasted` 对 `Exemptable && ExemptOnApply` 的特效逐个按目标检定，只把通过抵消的目标从该特效自己的目标列表移除；其他特效与伤害照常结算。模组也可在命中后手动调用 `CheckExemption`（例如概率判定成功后再检定） | 本特效对该目标不施加；日志记录“免疫了该效果”并触发 `OnCharacterExemptionEvent` |
+| 持续型减免（`isEvade = false`） | 回合开始阶段遍历角色身上 `Exemptable && ExemptDuration` 且 `RemainDuration > 0` 或 `RemainDurationTurn > 0` 的特效（`GamingQueue.cs` 的 `ProcessTurnCore`） | 见下 |
+
+- 持续型（`Durative && RemainDuration > 0`）：从 `effect.ExemptionDurationReduceMinPercent` 到 `effect.ExemptionDurationReduceMaxPercent`（含端点）随机取整数百分比，按 `Duration > 0 ? Duration : RemainDuration` 扣减并 `Round2Digits`。
+- 回合型（其余且有 `RemainDurationTurn > 0`）：扣除 `effect.ExemptionTurnReduce` 回合。
+- 上述两项配置均为 Effect 上的虚拟属性，默认值在构造时取自 `EquilibriumConstant`（`ExemptionDurationReduceMinPercent = 5`、`ExemptionDurationReduceMaxPercent = 20`、`ExemptionTurnReduce = 1`），模组可逐特效覆盖。
+- 剩余值归零时移除该特效并触发 `OnEffectLost`；`ExemptDuration` 仅作为持续豁免开关，不决定按时间还是按回合。
+
 ## 坑
 
 1. **`ImmuneType` 是 `[Flags]`，`All` 是独立位**（`1 << 3`），不等于 `Physical | Magical | Skilled`；
@@ -97,3 +111,9 @@ if (damageType != DamageType.True && options.CalculateShield)   // 进入护盾�
 | `Shield_IsSeparatedByDamageAndMagicType` | 物理桶与魔法桶互不干扰 |
 | `ShieldCanBeSkippedByOption` | `CalculateShield = false` → 全额伤害、护盾不变 |
 | `ShieldOfEffect_IsConsumedAndRemovedWhenBroken`（实体侧） | 特效护盾扣到 0 时条目被移除 |
+| `EffectExemptionDefaults_FollowEquilibriumConstant` | Effect 的豁免减免配置默认取平衡常数 |
+| `CheckExemption_ReducesDurationUsingEffectOverrideAndRounds` | 逐特效减免百分比覆盖生效并取整 |
+| `CheckExemption_DurationReductionFallsBackToDefaultRange` | 未配置时使用默认百分比区间 |
+| `CheckExemption_ReducesTurnsUsingEffectOverrideAndRemovesAtZero` | 回合型减免覆盖、归零移除与 `OnEffectLost` |
+| `Skill_ExemptOnApply_CancelsEachEffectSeparately` | 施加时自动豁免按特效分别抵消，不影响其他特效 |
+| `TurnStart_ExemptionUsesEffectConfigAndRemovesExpiredEffects` | 回合开始的持续豁免读取 Effect 配置并清理到期特效 |

@@ -2,7 +2,7 @@
 
 > **面向**：要改伤害公式、技能施放、特效钩子的开发者。
 > **规则本身**见文档站：[伤害计算](https://project-redbud.github.io/guide/damage)、[技能系统](https://project-redbud.github.io/guide/skills)、[特效系统](https://project-redbud.github.io/guide/effects)。
-> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（84 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（90 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -11,7 +11,7 @@
 | [伤害流水线](damage-pipeline.md) | 两段式结算：计算阶段（改写/加成/闪避/减伤/暴击）+ 应用阶段（加成/效能/免疫/护盾/偷取/死亡） |
 | [技能施放](skill-casting.md) | 战技·爆发技·魔法三种施放路径、资源与冷却的扣费时机 |
 | [特效钩子](effects.md) | 钩子体系、回读对象的聚合语义、上下文复用约定、钩子缓存 |
-| [免疫与护盾](immunity-and-shield.md) | 免疫判定的四个分支、护盾分桶与特效护盾 |
+| [免疫与护盾](immunity-and-shield.md) | 免疫判定的四个分支、护盾分桶与特效护盾、豁免检定与配置 |
 
 ## 代码地图
 
@@ -52,5 +52,6 @@
 | `DamagePipelineTests` | 护盾吸收与分桶、免疫分支、生命偷取、EP 获取、致死与助攻、治疗上限 |
 | `SkillCastTests` | 战技/爆发技/魔法的资源与冷却、候选列表过滤、回合归档与统计 |
 | `EffectTests` | 特效挂载去重、状态推导、驱散/豁免标志、`SkillSet` 映射 |
+| `ExemptionRulesTests` | 豁免减免配置默认值与覆盖、施加时逐特效抵消、回合开始持续豁免与移除 |
 | `NormalAttackTests` | 普攻伤害与硬直公式、等级钳制、伤害类型切换 |
 | `ItemCastRecordTests` | 同回合重复使用物品、MP / EP 混合费用、免费使用与逐次费用记录 |

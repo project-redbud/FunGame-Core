@@ -4993,8 +4993,9 @@ namespace FunGame.Core.Model.Queue
             throwingBonus = exemptionCtx.ThrowingBonus;
             if (checkExempted)
             {
+                double rate = Calculation.PercentageCheck(exemption + throwingBonus);
                 double dice = Random.NextDouble();
-                if (dice < (exemption + throwingBonus))
+                if (dice < rate)
                 {
                     exempted = true;
                 }
@@ -5011,10 +5012,15 @@ namespace FunGame.Core.Model.Queue
                     bool remove = false;
                     if (effect.Durative && effect.RemainDuration > 0)
                     {
-                        // 随机减小 5% 至 20%
-                        double reduce = Random.Next(5, 20);
-                        reduce = (effect.Duration > 0 ? effect.Duration : effect.RemainDuration) * (reduce / 100);
-                        effect.RemainDuration -= reduce;
+                        int minPercent = Math.Clamp(effect.ExemptionDurationReduceMinPercent, 0, 100);
+                        int maxPercent = Math.Clamp(effect.ExemptionDurationReduceMaxPercent, 0, 100);
+                        if (minPercent > maxPercent)
+                        {
+                            (minPercent, maxPercent) = (maxPercent, minPercent);
+                        }
+                        double percent = Random.Next(minPercent, maxPercent + 1);
+                        double reduce = (effect.Duration > 0 ? effect.Duration : effect.RemainDuration) * (percent / 100.0);
+                        effect.RemainDuration = Calculation.Round2Digits(Math.Max(0, effect.RemainDuration - reduce));
                         description = $"[ {effect.Name} ] 的持续时间减少了 {reduce:0.##} {GameplayEquilibriumConstant.InGameTime}！";
                         if (effect.RemainDuration <= 0)
                         {
@@ -5024,8 +5030,10 @@ namespace FunGame.Core.Model.Queue
                     }
                     else if (effect.RemainDurationTurn > 0)
                     {
-                        effect.RemainDurationTurn--;
-                        description = $"[ {effect.Name} ] 的持续时间减少了 1 回合！";
+                        int beforeTurn = effect.RemainDurationTurn;
+                        int turnReduce = Math.Max(0, effect.ExemptionTurnReduce);
+                        effect.RemainDurationTurn = Math.Max(0, beforeTurn - turnReduce);
+                        description = $"[ {effect.Name} ] 的持续时间减少了 {beforeTurn - effect.RemainDurationTurn} 回合！";
                         if (effect.RemainDurationTurn <= 0)
                         {
                             effect.RemainDurationTurn = 0;

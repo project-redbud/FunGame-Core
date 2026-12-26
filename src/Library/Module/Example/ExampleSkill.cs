@@ -157,8 +157,6 @@ namespace FunGame.Core.Library.Module.Example
         public override double EPCost => 60;
         public override double CD => 20;
         public override double HardnessTime { get; set; } = 8;
-        // 豁免检定有两种方式，通过直接设置技能的属性可自动触发豁免，但是豁免成功让整个技能都失效，包括伤害（或其他 Effects），另一种方式比较安全，但需要手动调用方法，看下面
-        public override Effect? EffectForExemptionCheck => Effects.FirstOrDefault(e => e is ExampleInterruptCastingEffect);
 
         public ExampleSkill(Character? character = null) : base(SkillType.Skill, character)
         {
@@ -177,6 +175,7 @@ namespace FunGame.Core.Library.Module.Example
         public ExampleInterruptCastingEffect(Skill skill) : base(skill)
         {
             GamingQueue = skill.GamingQueue;
+            ExemptOnApply = true;
         }
 
         public override void OnSkillCasted(SkillCastContext ctx)
@@ -185,11 +184,7 @@ namespace FunGame.Core.Library.Module.Example
             {
                 foreach (Character target in ctx.Targets)
                 {
-                    // 这是另一种豁免检定方式，在技能实现时，自行调用 CheckExemption，只对该特效有效
-                    if (!CheckExemption(caster, target, this))
-                    {
-                        InterruptCasting(target, caster);
-                    }
+                    InterruptCasting(target, caster);
                 }
             }
         }

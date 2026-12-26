@@ -317,6 +317,21 @@ namespace FunGame.Core.Model.Framework
         public double AGItoExemptionRateMultiplier { get; set; } = 0.001;
 
         /// <summary>
+        /// 豁免成功时减少持续时间的最小百分比（含端点）
+        /// </summary>
+        public int ExemptionDurationReduceMinPercent { get; set; } = 5;
+
+        /// <summary>
+        /// 豁免成功时减少持续时间的最大百分比（含端点）
+        /// </summary>
+        public int ExemptionDurationReduceMaxPercent { get; set; } = 20;
+
+        /// <summary>
+        /// 豁免成功时减少的持续回合数
+        /// </summary>
+        public int ExemptionTurnReduce { get; set; } = 1;
+
+        /// <summary>
         /// 造成伤害获得能量值因子
         /// </summary>
         public double DamageGetEPFactor { get; set; } = 0.03;
