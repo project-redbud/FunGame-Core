@@ -600,7 +600,7 @@ namespace FunGame.Core.Model.Queue
                 if (MaxRespawnTimes != 0 || (MaxRespawnTimes != -1 && _respawnTimes.TryGetValue(death, out int times) && times < MaxRespawnTimes))
                 {
                     // 进入复活倒计时
-                    double respawnTime = 5;
+                    double respawnTime = GameplayEquilibriumConstant.InitialRespawnTime;
                     _respawnCountdown.TryAdd(death, respawnTime);
                     WriteLine($"[ {death} ] 进入复活倒计时：{respawnTime:0.##} {GameplayEquilibriumConstant.InGameTime}！");
                 }
@@ -2706,8 +2706,93 @@ namespace FunGame.Core.Model.Queue
         /// <returns></returns>
         protected virtual double GetRespawnTime(Character character, int times)
         {
-            _continuousKilling.TryGetValue(character, out int coefficient);
-            return Calculation.Round2Digits(Math.Min(30, character.Level * 0.15 + times * 0.87 + coefficient));
+            EquilibriumConstant constant = GameplayEquilibriumConstant;
+            _continuousKilling.TryGetValue(character, out int killStreak);
+            int extraKillStreak = Math.Max(0, killStreak - 1);
+            return Calculation.Round2Digits(Math.Min(constant.RespawnTimeMax,
+                character.Level * constant.RespawnTimeLevelFactor
+                + times * constant.RespawnTimeTimesFactor
+                + extraKillStreak * constant.RespawnTimeExtraPerKillStreak));
+        }
+
+        /// <summary>
+        /// 输出击杀一阶段播报（杀死了或终结了）
+        /// <para>默认写入本回合的 <see cref="RoundRecord.DeathContinuousKilling"/>、当前操作消息与日志；重写可自定义或屏蔽播报，不影响已结算的金币与统计</para>
+        /// </summary>
+        /// <param name="context">击杀一阶段播报上下文</param>
+        protected virtual void AnnounceKill(KillAnnouncementContext context)
+        {
+            string termination = context.IsShutdown ? CharacterSet.GetContinuousKilling(context.DeathContinuousKilling) : "";
+            string msg = context.IsShutdown
+                ? $"[ {context.Killer} ] 终结了 [ {context.Death} ]{(termination != "" ? " 的" + termination : "")}，获得 {context.Reward} {GameplayEquilibriumConstant.InGameCurrency}！"
+                : $"[ {context.Killer} ] 杀死了 [ {context.Death} ]，获得 {context.Reward} {GameplayEquilibriumConstant.InGameCurrency}！";
+            if (context.Assists.Count > 0)
+            {
+                msg += "助攻：[ " + string.Join(" ] / [ ", context.Assists) + " ]";
+            }
+            LastRound.DeathContinuousKilling.Add(msg);
+            _currentAction?.Messages.Add(msg);
+            WriteLine(msg);
+        }
+
+        /// <summary>
+        /// 输出击杀二阶段（连杀）播报
+        /// <para>默认写入本回合的 <see cref="RoundRecord.ActorContinuousKilling"/>、当前操作消息与日志；重写可自定义或屏蔽播报，不影响已结算的金币与统计</para>
+        /// </summary>
+        /// <param name="context">连杀播报上下文</param>
+        protected virtual void AnnounceKillStreak(KillStreakAnnouncementContext context)
+        {
+            int kills = context.Kills;
+            string continuousKilling = CharacterSet.GetContinuousKilling(kills);
+            string msg = "";
+            if (kills == 2 || kills == 3)
+            {
+                msg = "[ " + context.Killer + " ] 完成了一次" + continuousKilling + "！";
+            }
+            else if (kills == 4)
+            {
+                msg = "[ " + context.Killer + " ] 正在" + continuousKilling + "！";
+            }
+            else if (kills > 4 && kills < 10)
+            {
+                msg = "[ " + context.Killer + " ] 已经" + continuousKilling + "！";
+            }
+            else if (kills >= 10)
+            {
+                msg = "[ " + context.Killer + " ] 已经" + continuousKilling + "，拜托谁去杀了他吧！！！";
+            }
+            if (msg != "")
+            {
+                LastRound.ActorContinuousKilling.Add(msg);
+                _currentAction?.Messages.Add(msg);
+                WriteLine(msg);
+            }
+        }
+
+        /// <summary>
+        /// 输出第一滴血播报
+        /// <para>默认写入本回合的 <see cref="RoundRecord.ActorContinuousKilling"/>、当前操作消息与日志；重写可自定义或屏蔽播报，不影响已结算的金币与统计</para>
+        /// </summary>
+        /// <param name="context">第一滴血播报上下文</param>
+        protected virtual void AnnounceFirstBlood(FirstBloodAnnouncementContext context)
+        {
+            string msg = $"[ {context.Killer} ] 拿下了第一滴血！额外奖励 {context.Bonus} {GameplayEquilibriumConstant.InGameCurrency}！！";
+            LastRound.ActorContinuousKilling.Add(msg);
+            _currentAction?.Messages.Add(msg);
+            WriteLine(msg);
+        }
+
+        /// <summary>
+        /// 输出击杀队友（反补）播报
+        /// <para>默认写入本回合的 <see cref="RoundRecord.DeathContinuousKilling"/>、当前操作消息与日志；重写可自定义或屏蔽播报，不影响已结算的惩罚与统计</para>
+        /// </summary>
+        /// <param name="context">击杀队友播报上下文</param>
+        protected virtual void AnnounceTeammateKill(TeammateKillAnnouncementContext context)
+        {
+            string msg = $"[ {context.Killer} ] 反补了 [ {context.Death} ]！[ {context.Killer} ] 受到了击杀队友惩罚，扣除 {context.Penalty} {GameplayEquilibriumConstant.InGameCurrency}并且当前连杀计数减少一次！！";
+            LastRound.DeathContinuousKilling.Add(msg);
+            _currentAction?.Messages.Add(msg);
+            WriteLine(msg);
         }
 
         /// <summary>
@@ -3256,22 +3341,23 @@ namespace FunGame.Core.Model.Queue
             _stats[killer].Kills += 1;
             _stats[death].Deaths += 1;
 
+            EquilibriumConstant constant = GameplayEquilibriumConstant;
             // 基础击杀奖励
-            int money = 300;
+            int money = constant.KillRewardBase;
 
-            // 按伤害比分配金钱 只有在 30 时间内造成的伤害才能参与
-            // 现在 20 时间内的非伤害类型辅助也能参与助攻了
+            // 按伤害比分配金钱 只有在配置的伤害助攻时间内造成的伤害才能参与
+            // 非伤害类型辅助也能在配置的辅助时间内参与助攻
             Character[] assists = [.. _assistDetail.Keys.Where(c => c != death &&
-                ((TotalTime - _assistDetail[c].GetLastTime(death) <= 30) || (TotalTime - _assistDetail[c].GetNotDamageAssistLastTime(killer) <= 20)))];
+                ((TotalTime - _assistDetail[c].GetLastTime(death) <= constant.AssistDamageWindow) || (TotalTime - _assistDetail[c].GetNotDamageAssistLastTime(killer) <= constant.AssistNonDamageWindow)))];
 
             // 获取队友列表
             Character[] teammates = [.. GetTeammates(killer)];
 
-            // 获取贡献百分比 以伤害为主，非伤害助攻贡献不足 10% 的按 10% 计算
-            double minPercentage = 0.1;
+            // 获取贡献百分比 以伤害为主，非伤害助攻贡献不足配置下限的按下限计算
+            double minPercentage = constant.AssistMinContribution;
             Dictionary<Character, double> assistPercentage = _assistDetail.Keys.Where(assists.Contains).ToDictionary(c => c,
                 c => _assistDetail[c].GetPercentage(death) < minPercentage &&
-                TotalTime - _assistDetail[c].GetNotDamageAssistLastTime(killer) <= 20 ? minPercentage : _assistDetail[c].GetPercentage(death));
+                TotalTime - _assistDetail[c].GetNotDamageAssistLastTime(killer) <= constant.AssistNonDamageWindow ? minPercentage : _assistDetail[c].GetPercentage(death));
             double totalDamagePercentage = assistPercentage.Values.Sum();
             if (totalDamagePercentage < 1)
             {
@@ -3286,7 +3372,7 @@ namespace FunGame.Core.Model.Queue
             }
 
             // 如果算上助攻者总伤害贡献超过了100%，则会超过基础击杀奖励。防止刷伤害要设置金钱上限
-            int totalMoney = Math.Min(Convert.ToInt32(money * totalDamagePercentage), 425);
+            int totalMoney = Math.Min(Convert.ToInt32(money * totalDamagePercentage), constant.KillRewardTotalMax);
 
             // 等级差和经济差补偿 d = death, koa = killer or assist
             int calDiff(Character d, Character koa)
@@ -3295,7 +3381,7 @@ namespace FunGame.Core.Model.Queue
                 int levelDiff = d.Level - koa.Level;
                 if (levelDiff > 0)
                 {
-                    moreMoney += levelDiff * 10;
+                    moreMoney += levelDiff * constant.LevelDifferenceRewardPerLevel;
                 }
                 if (_earnedMoney.TryGetValue(d, out int deathMoney))
                 {
@@ -3306,7 +3392,7 @@ namespace FunGame.Core.Model.Queue
                     }
                     if (moneyDiff > 0)
                     {
-                        moreMoney += (int)Math.Min(moneyDiff * 0.25, 300);
+                        moreMoney += (int)Math.Min(moneyDiff * constant.EarnedMoneyDifferenceRewardRate, constant.EarnedMoneyDifferenceRewardMax);
                     }
                 }
                 return moreMoney;
@@ -3316,7 +3402,7 @@ namespace FunGame.Core.Model.Queue
             foreach (Character assist in assistPercentage.Keys)
             {
                 int cmoney = Convert.ToInt32(assistPercentage[assist] / totalDamagePercentage * totalMoney);
-                if (cmoney > 320) cmoney = 320;
+                if (cmoney > constant.AssistRewardMax) cmoney = constant.AssistRewardMax;
                 if (assist != killer)
                 {
                     // 助攻者的等级差和经济差补偿
@@ -3339,30 +3425,13 @@ namespace FunGame.Core.Model.Queue
             money += calDiff(death, killer);
 
             // 终结击杀的奖励仍然是全额的
-            if (_continuousKilling.TryGetValue(death, out int coefficient) && coefficient > 1)
+            bool isShutdown = _continuousKilling.TryGetValue(death, out int deathContinuousKilling) && deathContinuousKilling > 1;
+            if (isShutdown)
             {
-                money += (coefficient + 1) * 60;
-                string termination = CharacterSet.GetContinuousKilling(coefficient);
-                string msg = $"[ {killer} ] 终结了 [ {death} ]{(termination != "" ? " 的" + termination : "")}，获得 {money} {GameplayEquilibriumConstant.InGameCurrency}！";
-                if (assists.Length > 1)
-                {
-                    msg += "助攻：[ " + string.Join(" ] / [ ", assists.Where(c => c != killer)) + " ]";
-                }
-                LastRound.DeathContinuousKilling.Add(msg);
-                _currentAction?.Messages.Add(msg);
-                WriteLine(msg);
+                money += (deathContinuousKilling + 1) * constant.ShutdownRewardPerStreak;
             }
-            else
-            {
-                string msg = $"[ {killer} ] 杀死了 [ {death} ]，获得 {money} {GameplayEquilibriumConstant.InGameCurrency}！";
-                if (assists.Length > 1)
-                {
-                    msg += "助攻：[ " + string.Join(" ] / [ ", assists.Where(c => c != killer)) + " ]";
-                }
-                LastRound.DeathContinuousKilling.Add(msg);
-                _currentAction?.Messages.Add(msg);
-                WriteLine(msg);
-            }
+            Character[] otherAssists = [.. assists.Where(c => c != killer)];
+            AnnounceKill(new KillAnnouncementContext(killer, death, otherAssists, money, isShutdown, isShutdown ? deathContinuousKilling : 0));
             dr.Assists = assists;
 
             if (FirstKiller is null)
@@ -3370,40 +3439,18 @@ namespace FunGame.Core.Model.Queue
                 FirstKiller = killer;
                 _stats[killer].FirstKills += 1;
                 _stats[death].FirstDeaths += 1;
-                money += 200;
-                string firstKill = $"[ {killer} ] 拿下了第一滴血！额外奖励 200 {GameplayEquilibriumConstant.InGameCurrency}！！";
-                WriteLine(firstKill);
-                LastRound.ActorContinuousKilling.Add(firstKill);
-                _currentAction?.Messages.Add(firstKill);
+                int firstBloodBonus = constant.FirstBloodBonus;
+                money += firstBloodBonus;
+                AnnounceFirstBlood(new FirstBloodAnnouncementContext(killer, death, firstBloodBonus));
             }
 
             if (!_earnedMoney.TryAdd(killer, money)) _earnedMoney[killer] += money;
             killer.User.Inventory.Credits += money;
 
             int kills = _continuousKilling[killer];
-            string continuousKilling = CharacterSet.GetContinuousKilling(kills);
-            string actorContinuousKilling = "";
-            if (kills == 2 || kills == 3)
+            if (kills > 1)
             {
-                actorContinuousKilling = "[ " + killer + " ] 完成了一次" + continuousKilling + "！";
-            }
-            else if (kills == 4)
-            {
-                actorContinuousKilling = "[ " + killer + " ] 正在" + continuousKilling + "！";
-            }
-            else if (kills > 4 && kills < 10)
-            {
-                actorContinuousKilling = "[ " + killer + " ] 已经" + continuousKilling + "！";
-            }
-            else if (kills >= 10)
-            {
-                actorContinuousKilling = "[ " + killer + " ] 已经" + continuousKilling + "，拜托谁去杀了他吧！！！";
-            }
-            if (actorContinuousKilling != "")
-            {
-                LastRound.ActorContinuousKilling.Add(actorContinuousKilling);
-                _currentAction?.Messages.Add(actorContinuousKilling);
-                WriteLine(actorContinuousKilling);
+                AnnounceKillStreak(new KillStreakAnnouncementContext(killer, kills));
             }
 
             DealWithCharacterDied(killer, death, assists);
@@ -3431,18 +3478,21 @@ namespace FunGame.Core.Model.Queue
             if (death.Master is null)
             {
                 _stats[death].Deaths += 1;
-                string msg = $"[ {killer} ] 反补了 [ {death} ]！[ {killer} ] 受到了击杀队友惩罚，扣除 200 {GameplayEquilibriumConstant.InGameCurrency}并且当前连杀计数减少一次！！";
-                if (!_earnedMoney.TryAdd(killer, -200))
+                int penalty = GameplayEquilibriumConstant.TeammateKillPenalty;
+                if (!_earnedMoney.TryAdd(killer, -penalty))
                 {
-                    _earnedMoney[killer] -= 200;
+                    _earnedMoney[killer] -= penalty;
+                }
+                double credits = killer.User.Inventory.Credits;
+                if (credits > 0)
+                {
+                    killer.User.Inventory.Credits = Math.Max(0, credits - penalty);
                 }
                 if (_continuousKilling.TryGetValue(killer, out int times) && times > 0)
                 {
                     _continuousKilling[killer] -= 1;
                 }
-                LastRound.DeathContinuousKilling.Add(msg);
-                _currentAction?.Messages.Add(msg);
-                WriteLine(msg);
+                AnnounceTeammateKill(new TeammateKillAnnouncementContext(killer, death, penalty));
             }
 
             DealWithCharacterDied(killer, death, []);
@@ -3738,7 +3788,6 @@ namespace FunGame.Core.Model.Queue
                     ad[death, 0] = 0;
                 }
 
-                _continuousKilling.Remove(death);
                 _eliminated.Add(death);
                 if (MaxRespawnTimes == 0)
                 {
@@ -3756,6 +3805,8 @@ namespace FunGame.Core.Model.Queue
                     LastRound.RespawnCountdowns.TryAdd(death, respawnTime);
                     WriteLine($"[ {death} ] 进入复活倒计时：{respawnTime:0.##} {GameplayEquilibriumConstant.InGameTime}！");
                 }
+                // 复活时间公式需要读取死亡前的连杀数，因此在计算完成后再清除
+                _continuousKilling.Remove(death);
             }
 
             TerminateCast(death, CastTerminationReason.Death, $"[ {death} ] 死亡，取消待释放的技能。");
@@ -4615,7 +4666,7 @@ namespace FunGame.Core.Model.Queue
         {
             if (_original.TryGetValue(character.Guid, out Character? original) && original != null)
             {
-                double hardnessTime = 5;
+                double hardnessTime = GameplayEquilibriumConstant.RespawnHardnessTime;
                 _lastEffectiveDamages.Remove(character);
                 character.Respawn(_original[character.Guid]);
                 _eliminated.Remove(character);
