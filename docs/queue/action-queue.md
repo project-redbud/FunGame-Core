@@ -83,6 +83,38 @@
 回合内的决策顺序：`TurnStartEvent` →（可被事件接管）→ `DecideActionEvent` → AI 控制器 → 概率兜底
 → 目标选择事件 → 执行 → `TurnEndEvent`。
 
+## 复活与击杀奖励配置
+
+### 复活时间与硬直
+
+`EquilibriumConstant` 提供以下可配置项，默认值保持既有公式：
+
+| 属性 | 默认值 | 说明 |
+| --- | ---: | --- |
+| `RespawnTimeMax` | 30 | 复活时间上限 |
+| `RespawnTimeLevelFactor` | 0.15 | 角色等级系数 |
+| `RespawnTimeTimesFactor` | 0.87 | 已复活次数系数 |
+| `RespawnTimeExtraPerKillStreak` | 1 | 死者连杀数大于 1 时，每多 1 次连杀增加的复活时间 |
+| `InitialRespawnTime` | 5 | 初始已死亡角色的复活倒计时 |
+| `RespawnHardnessTime` | 5 | 复活后的硬直时间 |
+
+`GetRespawnTime` 的公式为 `Round2Digits(Min(RespawnTimeMax, Level * RespawnTimeLevelFactor + 已复活次数 * RespawnTimeTimesFactor + Max(0, 死者连杀数 - 1) * RespawnTimeExtraPerKillStreak))`。连杀数在移除死者前读取；`GetRespawnTime` 仍为 `protected virtual`，子类重写优先。
+
+### 金币分成
+
+`DeathCalculation` 内的击杀奖励参数同样来自 `EquilibriumConstant`：`KillRewardBase`（300）、`KillRewardTotalMax`（425）、`AssistRewardMax`（320）、`AssistMinContribution`（0.1）、`AssistDamageWindow`（30）、`AssistNonDamageWindow`（20）、`LevelDifferenceRewardPerLevel`（10）、`EarnedMoneyDifferenceRewardRate`（0.25）、`EarnedMoneyDifferenceRewardMax`（300）、`ShutdownRewardPerStreak`（60）、`FirstBloodBonus`（200）、`TeammateKillPenalty`（200）。击杀队友惩罚会从 `_earnedMoney` 扣除全额，并同步从 `User.Inventory.Credits` 扣除，最低扣到 0。
+
+### 击杀播报虚方法
+
+击杀播报可分别重写以下 `protected virtual` 方法；默认实现把文本写入 `RoundRecord`、当前操作消息与 `WriteLine`，重写可自定义文案或屏蔽播报，不影响金币、统计与连杀计数：
+
+| 方法 | 时机 | 默认写入字段 |
+| --- | --- | --- |
+| `AnnounceKill(KillAnnouncementContext)` | 一阶段：杀死了/终结了 | `RoundRecord.DeathContinuousKilling` |
+| `AnnounceKillStreak(KillStreakAnnouncementContext)` | 二阶段：完成了一次/正在/已经（连杀数 > 1） | `RoundRecord.ActorContinuousKilling` |
+| `AnnounceFirstBlood(FirstBloodAnnouncementContext)` | 全场首次击杀 | `RoundRecord.ActorContinuousKilling` |
+| `AnnounceTeammateKill(TeammateKillAnnouncementContext)` | 击杀队友（反补） | `RoundRecord.DeathContinuousKilling` |
+
 ## 相关测试
 
 | 用例 | 断言要点 |
@@ -99,6 +131,7 @@
 | `SeedReproducibilityTests.QueueConstructors_UseSplitMix64RandomAndRepeatForSameSeed` | 各队列构造函数统一使用 SplitMix64 且同种子序列一致 |
 | `SeedReproducibilityTests.QueueRandom_DifferentSeedsProduceDistinctStreams` | 多种子随机流两两不同 |
 | `SeedReproducibilityTests.BossBattle_SameInputAndSeed_Repeats` | 固定输入下多种子完整战斗逐动作复现 |
+| `QueueRuleConfigTests` | 复活时间/硬直公式与配置、击杀奖励分成与补偿、击杀播报四类虚方法的默认输出与独立重写 |
 | `ActionQueueTests.AddCharacter_ResolvesHardnessConflictWithEpsilon` | 同值硬直 → `1.01` |
 | `ActionQueueTests.NextCharacter_AdvancesTimeUntilHeadIsReady` | 硬直 3 → `TotalTime == 3`，队首出队后队列空 |
 | `ActionQueueTests.NextCharacter_ArchivesPreviousRoundOnNewTurn` | 第 2 次出队时 `Rounds` 出现 `Round == 1` 的快照 |

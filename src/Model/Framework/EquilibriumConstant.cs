@@ -677,6 +677,96 @@ namespace FunGame.Core.Model.Framework
         public double CastFailureHardnessTime { get; set; } = 3;
 
         /// <summary>
+        /// 复活倒计时上限
+        /// </summary>
+        public double RespawnTimeMax { get; set; } = 30;
+
+        /// <summary>
+        /// 复活倒计时的角色等级系数
+        /// </summary>
+        public double RespawnTimeLevelFactor { get; set; } = 0.15;
+
+        /// <summary>
+        /// 每次已复活次数增加的复活时间
+        /// </summary>
+        public double RespawnTimeTimesFactor { get; set; } = 0.87;
+
+        /// <summary>
+        /// 死亡角色连杀数大于 1 时，每多 1 次连杀增加的复活时间
+        /// </summary>
+        public double RespawnTimeExtraPerKillStreak { get; set; } = 1;
+
+        /// <summary>
+        /// 开局时已死亡角色的复活倒计时
+        /// </summary>
+        public double InitialRespawnTime { get; set; } = 5;
+
+        /// <summary>
+        /// 复活后获得的硬直时间
+        /// </summary>
+        public double RespawnHardnessTime { get; set; } = 5;
+
+        /// <summary>
+        /// 击杀奖励的基础奖金池
+        /// </summary>
+        public int KillRewardBase { get; set; } = 300;
+
+        /// <summary>
+        /// 击杀奖励总池上限
+        /// </summary>
+        public int KillRewardTotalMax { get; set; } = 425;
+
+        /// <summary>
+        /// 单个助攻者或击杀者分得的奖励上限
+        /// </summary>
+        public int AssistRewardMax { get; set; } = 320;
+
+        /// <summary>
+        /// 非伤害辅助的最低贡献占比
+        /// </summary>
+        public double AssistMinContribution { get; set; } = 0.1;
+
+        /// <summary>
+        /// 伤害助攻的计入时间窗口
+        /// </summary>
+        public double AssistDamageWindow { get; set; } = 30;
+
+        /// <summary>
+        /// 非伤害辅助的计入时间窗口
+        /// </summary>
+        public double AssistNonDamageWindow { get; set; } = 20;
+
+        /// <summary>
+        /// 击杀者与助攻者相对死者的每级等级差奖励
+        /// </summary>
+        public int LevelDifferenceRewardPerLevel { get; set; } = 10;
+
+        /// <summary>
+        /// 经济差奖励比例（死者已赚金币高于获得者时的差额比例）
+        /// </summary>
+        public double EarnedMoneyDifferenceRewardRate { get; set; } = 0.25;
+
+        /// <summary>
+        /// 经济差奖励上限
+        /// </summary>
+        public int EarnedMoneyDifferenceRewardMax { get; set; } = 300;
+
+        /// <summary>
+        /// 终结连杀目标时每层连杀系数增加的奖励
+        /// </summary>
+        public int ShutdownRewardPerStreak { get; set; } = 60;
+
+        /// <summary>
+        /// 第一滴血额外奖励
+        /// </summary>
+        public int FirstBloodBonus { get; set; } = 200;
+
+        /// <summary>
+        /// 击杀队友的惩罚金额
+        /// </summary>
+        public int TeammateKillPenalty { get; set; } = 200;
+
+        /// <summary>
         /// 角色升级时会获得职业点数，该属性设置可获得点数的等级
         /// </summary>
         public HashSet<int> ClassPointsGetterList { get; set; } = [1, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
