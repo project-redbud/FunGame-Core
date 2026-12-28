@@ -124,7 +124,7 @@ namespace FunGame.Core.Model.Framework
         internal double CriticalDamage { get; set; } = 0;
 
         /// <summary>
-        /// 伤害减免
+        /// 伤害减免合计（百分比减伤与固定减伤）
         /// </summary>
         internal double DefenseReduction { get; set; } = 0;
 

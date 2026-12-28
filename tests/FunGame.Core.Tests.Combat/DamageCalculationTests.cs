@@ -1,5 +1,6 @@
 using FunGame.Core.Entity;
 using FunGame.Core.Library.Constant;
+using FunGame.Core.Model.Framework;
 
 namespace FunGame.Core.Tests.Combat;
 
@@ -168,6 +169,133 @@ public class DamageCalculationTests
 
         (DamageResult _, double damage) = duel.Physical(1000);
 
+        Assert.Equal(1000d, damage, 3);
+    }
+
+    [Fact]
+    public void Physical_DEFPenetrationPercentageAndFlatReduceArmorBeforePdr()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 100;
+        duel.Actor.DEFPenetrationPercentage = .5;
+        duel.Actor.DEFPenetration = 20;
+
+        (DamageResult result, double damage) = duel.Physical(1000);
+
+        Assert.Equal(DamageResult.Normal, result);
+        double effectiveDEF = 100 * (1 - .5) - 20;
+        Assert.Equal(1000d * (1 - Reduction(duel, effectiveDEF)), damage, 3);
+    }
+
+    [Fact]
+    public void Physical_DEFPenetrationClampsEffectiveArmorAtZero()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 10;
+        duel.Actor.DEFPenetration = 100;
+
+        (DamageResult _, double damage) = duel.Physical(1000);
+
+        Assert.Equal(1000d, damage, 3);
+    }
+
+    [Fact]
+    public void Physical_PenetrationPiercesPdrIncludingExPdr()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 240;
+        duel.Enemy.ExPDR = .2;
+        duel.Actor.PhysicalPenetration = .5;
+
+        (DamageResult _, double damage) = duel.Physical(1000);
+
+        Assert.Equal(650d, damage, 3);
+    }
+
+    [Fact]
+    public void Physical_NegativeExPdrIncreasesDamage()
+    {
+        Duel duel = new();
+        duel.Enemy.ExPDR = -.5;
+
+        (DamageResult _, double damage) = duel.Physical(1000);
+
+        Assert.Equal(1500d, damage, 3);
+    }
+
+    [Fact]
+    public void Physical_FPDRIsAppliedAfterPercentageReductionAndFloorsAtZero()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 240;
+        duel.Enemy.FPDR = 100;
+
+        (DamageResult _, double damage) = duel.Physical(1000);
+        Assert.Equal(400d, damage, 3);
+
+        duel.Enemy.FPDR = 10000;
+        (DamageResult _, double floored) = duel.Physical(1000);
+        Assert.Equal(0d, floored, 3);
+    }
+
+    [Fact]
+    public void Physical_CriticalMultipliesPostFixedReductionDamage()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 240;
+        duel.Enemy.FPDR = 100;
+        duel.Actor.ExCritRate = 10;
+
+        (DamageResult result, double damage) = duel.Physical(1000, critical: true);
+
+        Assert.Equal(DamageResult.Critical, result);
+        Assert.Equal((500d - 100) * duel.Actor.CritDMG, damage, 3);
+    }
+
+    [Fact]
+    public void Magical_FMDRIsAppliedAfterResistanceReduction()
+    {
+        Duel duel = new();
+        duel.Enemy.MDF[MagicType.Bright] = .5;
+        duel.Enemy.FMDR = 100;
+
+        (DamageResult _, double damage) = duel.Magical(1000, MagicType.Bright);
+        Assert.Equal(400d, damage, 3);
+
+        duel.Enemy.FMDR = 10000;
+        (DamageResult _, double floored) = duel.Magical(1000, MagicType.Bright);
+        Assert.Equal(0d, floored, 3);
+    }
+
+    [Fact]
+    public void Magical_NegativeResistanceIncreasesDamage()
+    {
+        Duel duel = new();
+        duel.Enemy.MDF[MagicType.Bright] = -.5;
+
+        (DamageResult _, double damage) = duel.Magical(1000, MagicType.Bright);
+
+        Assert.Equal(1500d, damage, 3);
+    }
+
+    [Fact]
+    public void CalculateReductionDisabled_SkipsPercentageAndFixedReduction()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 240;
+        duel.Enemy.FPDR = 100;
+        DamageCalculationOptions options = new(duel.Actor)
+        {
+            CalculateEvade = false,
+            CalculateCritical = false,
+            CalculateReduction = false
+        };
+        int changeCount = 0;
+        DamageCalculationOptions? current = options;
+
+        DamageResult result = duel.Queue.CalculatePhysicalDamage(duel.Actor, duel.Enemy, false, 1000, out double damage, ref changeCount, ref current);
+
+        Assert.Equal(DamageResult.Normal, result);
         Assert.Equal(1000d, damage, 3);
     }
 
