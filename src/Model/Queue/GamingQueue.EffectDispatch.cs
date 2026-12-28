@@ -728,7 +728,7 @@ namespace FunGame.Core.Model.Queue
 
         /// <summary>
         /// 触发 BeforeApplyRecoveryAtTimeLapsing（遍历全部特效，不过滤生效状态）：取消回复 OR 聚合；
-        /// 各特效可覆盖 HR/MR（框架直接写入 ctx 供主线回读）
+        /// 各特效可覆盖 HR/MR/ER（框架直接写入 ctx 供主线回读）
         /// </summary>
         private bool TriggerBeforeApplyRecoveryAtTimeLapsing(Character character, TimeLapseContext ctx)
         {
@@ -741,6 +741,7 @@ namespace FunGame.Core.Model.Queue
                     if (result.CancelRecovery) allowRecovery = false;
                     if (result.HROverride.HasValue) ctx.HR = result.HROverride.Value;
                     if (result.MROverride.HasValue) ctx.MR = result.MROverride.Value;
+                    if (result.EROverride.HasValue) ctx.ER = result.EROverride.Value;
                 }, character);
             }
             return allowRecovery;

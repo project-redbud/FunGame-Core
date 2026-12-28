@@ -1031,18 +1031,23 @@ namespace FunGame.Core.Model.Queue
                 TimeLapseContext timeLapseCtx = new(this, character) { Elapsed = timeToReduce };
                 HookContext hookCtx = new(this, character);
 
-                // 回血回蓝
+                // 回血回蓝回能
                 double recoveryHP = character.HR * timeToReduce;
                 double recoveryMP = character.MR * timeToReduce;
+                double recoveryEP = character.ER * timeToReduce;
                 double needHP = character.MaxHP - character.HP;
                 double needMP = character.MaxMP - character.MP;
+                double needEP = GameplayEquilibriumConstant.MaxEP - character.EP;
                 double reallyReHP = needHP >= recoveryHP ? recoveryHP : needHP;
                 double reallyReMP = needMP >= recoveryMP ? recoveryMP : needMP;
+                double reallyReEP = needEP >= recoveryEP ? recoveryEP : needEP;
                 timeLapseCtx.HR = reallyReHP;
                 timeLapseCtx.MR = reallyReMP;
+                timeLapseCtx.ER = reallyReEP;
                 bool allowRecovery = TriggerBeforeApplyRecoveryAtTimeLapsing(character, timeLapseCtx);
                 reallyReHP = timeLapseCtx.HR;
                 reallyReMP = timeLapseCtx.MR;
+                reallyReEP = timeLapseCtx.ER;
 
                 if (allowRecovery)
                 {
@@ -1064,6 +1069,11 @@ namespace FunGame.Core.Model.Queue
                             character.MP += reallyReMP;
                             if (IsDebug) WriteLine($"角色 {character} 回蓝：{recoveryMP:0.##} [{character.MP:0.##} / {character.MaxMP:0.##}] / 当前能量：{character.EP:0.##}");
                         }
+                    }
+                    if (reallyReEP > 0)
+                    {
+                        character.EP += reallyReEP;
+                        if (IsDebug) WriteLine($"角色 {character} 回能：{recoveryEP:0.##} [{character.EP:0.##} / {GameplayEquilibriumConstant.MaxEP:0.##}]");
                     }
                 }
 
@@ -2575,6 +2585,7 @@ namespace FunGame.Core.Model.Queue
                     EP = character.EP,
                     HR = character.HR,
                     MR = character.MR,
+                    ER = character.ER,
                     // 角色全部属性（与 Character.GetInfo() 中出现的属性一致，检查点回合完整记录）
                     Attributes = character.GetAttributeValues()
                 };

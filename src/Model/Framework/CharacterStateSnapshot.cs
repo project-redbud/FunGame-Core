@@ -56,6 +56,11 @@ namespace FunGame.Core.Model.Framework
         public double MR { get; set; } = 0;
 
         /// <summary>
+        /// 能量回复速率（随时间流逝回复，用于状态推算）
+        /// </summary>
+        public double ER { get; set; } = 0;
+
+        /// <summary>
         /// 当前装备栏：装备槽位 -> 物品 ID
         /// </summary>
         public Dictionary<EquipSlotType, long> Equipments { get; set; } = [];

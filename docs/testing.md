@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 634 个运行用例、60 个测试类。包含测试用例的 C# 源文件共 52 个，另有 4 个夹具与辅助文件，共 56 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 648 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 26 | 2 | 24 | 244 | 351 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 27 | 2 | 25 | 251 | 359 |
 | [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 96 | 99 |
-| [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 63 | 83 |
-| [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 77 | 101 |
-| 合计 | 52 | 4 | 60 | 480 | 634 |
+| [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
+| [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
+| 合计 | 53 | 4 | 61 | 492 | 648 |
 
 ## 复核命令
 
@@ -55,6 +55,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `DecisionTableBoundaryTests` | [DecisionTableBoundaryTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableBoundaryTests.cs) | 8 | 23 |
 | `DecisionTableRevalidationTests` | [DecisionTableRevalidationTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableRevalidationTests.cs) | 1 | 6 |
 | `DecisionTableTests` | [DecisionTableTests.cs](../tests/FunGame.Core.Tests.Queue/DecisionTableTests.cs) | 15 | 18 |
+| `EnergyRecoveryTests` | [EnergyRecoveryTests.cs](../tests/FunGame.Core.Tests.Queue/EnergyRecoveryTests.cs) | 7 | 8 |
 | `HookContextAdvancedQueueTests` | [HookContextAdvancedQueueTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextAdvancedQueueTests.cs) | 3 | 3 |
 | `HookContextMapTests` | [HookContextMapTests.cs](../tests/FunGame.Core.Tests.Queue/HookContextMapTests.cs) | 2 | 2 |
 | `QueueRuleConfigTests` | [QueueRuleConfigTests.cs](../tests/FunGame.Core.Tests.Queue/QueueRuleConfigTests.cs) | 11 | 13 |
@@ -79,10 +80,10 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 
 | 测试类 | 源文件 | 方法数 | 运行用例 |
 | --- | --- | ---: | ---: |
-| `CharacterAggregationTests` | [CharacterAggregationTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterAggregationTests.cs) | 6 | 10 |
+| `CharacterAggregationTests` | [CharacterAggregationTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterAggregationTests.cs) | 7 | 12 |
 | `CharacterAttributeTests` | [CharacterAttributeTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterAttributeTests.cs) | 12 | 12 |
 | `CharacterPrimaryAttributeTests` | [CharacterPrimaryAttributeTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterPrimaryAttributeTests.cs) | 7 | 23 |
-| `CharacterProgressionTests` | [CharacterProgressionTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterProgressionTests.cs) | 9 | 9 |
+| `CharacterProgressionTests` | [CharacterProgressionTests.cs](../tests/FunGame.Core.Tests.Entities/CharacterProgressionTests.cs) | 11 | 11 |
 | `EntityEqualityTests` | [EntityEqualityTests.cs](../tests/FunGame.Core.Tests.Entities/EntityEqualityTests.cs) | 7 | 7 |
 | `ItemAndInventoryTests` | [ItemAndInventoryTests.cs](../tests/FunGame.Core.Tests.Entities/ItemAndInventoryTests.cs) | 12 | 12 |
 | `TradeAndExploreTests` | [TradeAndExploreTests.cs](../tests/FunGame.Core.Tests.Entities/TradeAndExploreTests.cs) | 10 | 10 |
@@ -91,7 +92,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 
 | 测试类 | 源文件 | 方法数 | 运行用例 |
 | --- | --- | ---: | ---: |
-| `BattleStatePredictorTests` | [BattleStatePredictorTests.cs](../tests/FunGame.Core.Tests.Infrastructure/BattleStatePredictorTests.cs) | 1 | 1 |
+| `BattleStatePredictorTests` | [BattleStatePredictorTests.cs](../tests/FunGame.Core.Tests.Infrastructure/BattleStatePredictorTests.cs) | 2 | 2 |
 | `CalculationTests` | [CalculationAndUtilityTests.cs](../tests/FunGame.Core.Tests.Infrastructure/CalculationAndUtilityTests.cs) | 4 | 4 |
 | `CharacterAttributeSerializationTests` | [CharacterAttributeSerializationTests.cs](../tests/FunGame.Core.Tests.Infrastructure/CharacterAttributeSerializationTests.cs) | 1 | 3 |
 | `ConstantSetTests` | [FactoryAndConstantTests.cs](../tests/FunGame.Core.Tests.Infrastructure/FactoryAndConstantTests.cs) | 4 | 4 |
@@ -100,7 +101,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `EventCenterTests` | [EventCenterAndRecordTests.cs](../tests/FunGame.Core.Tests.Infrastructure/EventCenterAndRecordTests.cs) | 5 | 5 |
 | `ExceptionTests` | [FactoryAndConstantTests.cs](../tests/FunGame.Core.Tests.Infrastructure/FactoryAndConstantTests.cs) | 2 | 2 |
 | `FactoryTests` | [FactoryAndConstantTests.cs](../tests/FunGame.Core.Tests.Infrastructure/FactoryAndConstantTests.cs) | 5 | 5 |
-| `JsonConverterTests` | [JsonConverterTests.cs](../tests/FunGame.Core.Tests.Infrastructure/JsonConverterTests.cs) | 5 | 5 |
+| `JsonConverterTests` | [JsonConverterTests.cs](../tests/FunGame.Core.Tests.Infrastructure/JsonConverterTests.cs) | 6 | 6 |
 | `JsonServiceTests` | [JsonServiceTests.cs](../tests/FunGame.Core.Tests.Infrastructure/JsonServiceTests.cs) | 11 | 11 |
 | `JsonToolRegistrationTests` | [FactoryAndConstantTests.cs](../tests/FunGame.Core.Tests.Infrastructure/FactoryAndConstantTests.cs) | 1 | 1 |
 | `LinqExtensionTests` | [CalculationAndUtilityTests.cs](../tests/FunGame.Core.Tests.Infrastructure/CalculationAndUtilityTests.cs) | 2 | 2 |

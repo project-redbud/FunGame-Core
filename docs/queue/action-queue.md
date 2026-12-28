@@ -64,7 +64,7 @@
 推进后统一结算全场：
 
 1. 所有角色硬直减去推进量（负值告警并归 0），重新排序；
-2. 回血回蓝：`HP += HR * elapsed`、`MP += MR * elapsed`（受特效 `BeforeApplyRecoveryAtTimeLapsing` 干预）；
+2. 回血回蓝回能：`HP += HR * elapsed`、`MP += MR * elapsed`、`EP += ER * elapsed`（受特效 `BeforeApplyRecoveryAtTimeLapsing` 干预；`HROverride` / `MROverride` / `EROverride` 可覆盖对应回复量）；
 3. 技能 CD 递减、特效持续时间递减、临时驱散状态恢复；
 4. 统计 `LiveRound` / `LiveTime` / 各项 `DamagePer*`；
 5. 复活倒计时结算与重新入队。

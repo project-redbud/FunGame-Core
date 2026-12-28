@@ -59,10 +59,10 @@ public EquilibriumConstant GameplayEquilibriumConstant { get; set; } = General.G
 | --- | --- | --- |
 | `RoundRecordRenderer` | `RenderRound` / `RenderAll` / `RenderCharacterActions` | 纯渲染，不重跑引擎；无动作的回合渲染 `RenderCharacterActions` 会返回空串 |
 | `BattleStatePredictor` | `PredictAll(rounds, targetRound)` / `Predict(…)` | **依赖 `Checkpoint`**：目标回合之前没有检查点时返回空字典 / `null` |
-| `CharacterStateSnapshot` | 检查点载体（装备/物品/技能/状态栏） | 只在总第 1 回合建立，见[回合记录](../queue/round-record.md) |
+| `CharacterStateSnapshot` | 检查点载体（装备/物品/技能/状态栏与 HR/MR/ER 回复速率） | 只在总第 1 回合建立，见[回合记录](../queue/round-record.md) |
 
-`BattleStatePredictor` 基于检查点副本推算。副本保留背包 `Items` 和装备明细 `EquipmentsDetail` 的全部字段，
-并逐项新建快照对象；修改预测结果中的物品或装备名称、描述及列表，不会回写检查点。
+`BattleStatePredictor` 基于检查点副本推算。副本保留背包 `Items`、装备明细 `EquipmentsDetail` 与 `ER` 等回复速率，
+逐项新建快照对象，并按 `HR` / `MR` / `ER` 与流逝时间推算存活角色的 HP / MP / EP；修改预测结果中的物品、装备名称、描述及列表，不会回写检查点。
 
 ## 异常与工具
 
@@ -92,6 +92,8 @@ public EquilibriumConstant GameplayEquilibriumConstant { get; set; } = General.G
 | `Stores_AreRegisteredByName` | 商店注册与移除 |
 | `BattleStatePredictor_NeedsCheckpointToRestoreState` | 无检查点 → 空字典 / `null` |
 | `BattleStatePredictorTests.Predict_CopiesInventoryAndEquipmentDetailsWithoutMutatingCheckpoint` | 背包、装备明细完整保留且与检查点独立 |
+| `BattleStatePredictorTests.Predict_AppliesEnergyRecoveryFromERWithoutMutatingCheckpoint` | ER 按时间推算 EP，副本不修改检查点 |
+| `JsonConverterTests.CharacterStateSnapshot_RoundTripsEnergyRecovery` | 检查点快照的 HR/MR/ER 与 EP 经 JSON 往返保留 |
 | `RenderRound_ProducesHeaderForEmptyRound` | 渲染非空；无动作角色渲染为空串 |
 | `FrameworkExceptions_CarryErrorCodes` / `ExceptionExtension_WrapsInnerException` | 错误码与 `InnerExceoption` 前缀 |
 | `CalculationTests` / `NetworkUtilityTests` / `EncryptionTests` | 工具方法的边界与已知向量 |

@@ -81,6 +81,40 @@ public class CharacterAggregationTests
         Assert.Contains("[5 + 5.5]", values["智力"]);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AttributePanels_ShowEnergyRecoveryOnlyWhenPositive(bool asUnit)
+    {
+        Character character = asUnit ? JsonService.GetObject<Unit>(AttributeJson)! : JsonService.GetObject<Character>(AttributeJson)!;
+        character.ER = 3.5;
+        string[] panels = character is Unit unit
+            ? [unit.GetInfo(), unit.GetSimpleInfo(), unit.GetItemInfo()]
+            : [character.GetInfo(), character.GetSimpleInfo(), character.GetItemInfo(), character.GetAttributeInfo(), character.GetSimpleAttributeInfo(), character.GetInBattleInfo(0)];
+
+        foreach (string panel in panels)
+        {
+            int magicIndex = panel.IndexOf("魔法回复：", StringComparison.Ordinal);
+            int energyIndex = panel.IndexOf("能量回复：3.5", StringComparison.Ordinal);
+            Assert.True(magicIndex >= 0, panel);
+            Assert.True(energyIndex > magicIndex, panel);
+            int magicLineEnd = panel.IndexOf('\n', magicIndex);
+            int energyLineStart = energyIndex;
+            Assert.True(magicLineEnd >= 0 && energyLineStart > magicLineEnd, panel);
+        }
+        Assert.Equal("3.5", character.GetAttributeValues()["能量回复"]);
+
+        character.ER = 0;
+        string[] hiddenPanels = character is Unit unitWithoutER
+            ? [unitWithoutER.GetInfo(), unitWithoutER.GetSimpleInfo(), unitWithoutER.GetItemInfo()]
+            : [character.GetInfo(), character.GetSimpleInfo(), character.GetItemInfo(), character.GetAttributeInfo(), character.GetSimpleAttributeInfo(), character.GetInBattleInfo(0)];
+        foreach (string panel in hiddenPanels)
+        {
+            Assert.DoesNotContain("能量回复", panel);
+        }
+        Assert.False(character.GetAttributeValues().ContainsKey("能量回复"));
+    }
+
     [Fact]
     public void CopyAndRespawn_PreserveConfiguredBonusLifecycle()
     {

@@ -499,13 +499,13 @@ namespace FunGame.Core.Entity
         }
 
         /// <summary>
-        /// 在时间流逝期间应用生命/魔法回复前触发<para/>
+        /// 在时间流逝期间应用生命/魔法/能量回复前触发<para/>
         /// 返回 <see cref="BeforeApplyRecoveryResult"/>（默认 <c>default</c> = 允许回复，不修改回复量）。
         /// </summary>
         /// <param name="ctx">
-        /// 此刻有值：<see cref="HookContext.Trigger"/>（角色版为角色，地图格版为 null）、<see cref="TimeLapseContext.Grid"/>（地图格版为目标格）、<see cref="TimeLapseContext.Elapsed"/>（流逝时间）、<see cref="TimeLapseContext.HR"/>（本回合生命回复量）、<see cref="TimeLapseContext.MR"/>（本回合魔法回复量）。
+        /// 此刻有值：<see cref="HookContext.Trigger"/>（角色版为角色，地图格版为 null）、<see cref="TimeLapseContext.Grid"/>（地图格版为目标格）、<see cref="TimeLapseContext.Elapsed"/>（流逝时间）、<see cref="TimeLapseContext.HR"/>（本回合生命回复量）、<see cref="TimeLapseContext.MR"/>（本回合魔法回复量）、<see cref="TimeLapseContext.ER"/>（本回合能量回复量）。
         /// </param>
-        /// <returns>CancelRecovery 置 true 取消本次回复；HROverride/MROverride 非 null 时覆盖对应回复量。</returns>
+        /// <returns>CancelRecovery 置 true 取消本次回复；HROverride/MROverride/EROverride 非 null 时覆盖对应回复量。</returns>
         public virtual BeforeApplyRecoveryResult BeforeApplyRecoveryAtTimeLapsing(TimeLapseContext ctx)
         {
             return default;
