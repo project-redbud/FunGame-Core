@@ -129,8 +129,23 @@ namespace FunGame.Core.Library.Common.JsonConverter
                 case nameof(Character.ExDEFPercentage):
                     result.ExDEFPercentage = reader.GetDouble();
                     break;
+                case nameof(Character.ExPDR):
+                    result.ExPDR = reader.GetDouble();
+                    break;
                 case nameof(Character.MDF):
                     result.MDF = JsonService.GetObject<MagicResistance>(ref reader, options) ?? new();
+                    break;
+                case nameof(Character.FPDR):
+                    result.FPDR = reader.GetDouble();
+                    break;
+                case nameof(Character.FMDR):
+                    result.FMDR = reader.GetDouble();
+                    break;
+                case nameof(Character.DEFPenetration):
+                    result.DEFPenetration = reader.GetDouble();
+                    break;
+                case nameof(Character.DEFPenetrationPercentage):
+                    result.DEFPenetrationPercentage = reader.GetDouble();
                     break;
                 case nameof(Character.PhysicalPenetration):
                     result.PhysicalPenetration = reader.GetDouble();
@@ -300,8 +315,13 @@ namespace FunGame.Core.Library.Common.JsonConverter
             writer.WriteNumber(nameof(Character.InitialDEF), value.InitialDEF);
             writer.WriteNumber(nameof(Character.ExDEF2), value.ExDEF2);
             writer.WriteNumber(nameof(Character.ExDEFPercentage), value.ExDEFPercentage);
+            writer.WriteNumber(nameof(Character.ExPDR), value.ExPDR);
             writer.WritePropertyName(nameof(Character.MDF));
             JsonSerializer.Serialize(writer, value.MDF, options);
+            writer.WriteNumber(nameof(Character.FPDR), value.FPDR);
+            writer.WriteNumber(nameof(Character.FMDR), value.FMDR);
+            writer.WriteNumber(nameof(Character.DEFPenetration), value.DEFPenetration);
+            writer.WriteNumber(nameof(Character.DEFPenetrationPercentage), value.DEFPenetrationPercentage);
             writer.WriteNumber(nameof(Character.PhysicalPenetration), value.PhysicalPenetration);
             writer.WriteNumber(nameof(Character.MagicalPenetration), value.MagicalPenetration);
             writer.WriteNumber(nameof(Character.InitialHR), value.InitialHR);

@@ -2,7 +2,7 @@
 
 > **面向**：要改 `src/Entity/` 的开发者。
 > **规则本身**见文档站：[角色系统](https://project-redbud.github.io/guide/characters)、[道具](https://project-redbud.github.io/guide/items)。
-> **测试**：[`tests/FunGame.Core.Tests.Entities`](../../tests/FunGame.Core.Tests.Entities)（81 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Entities`](../../tests/FunGame.Core.Tests.Entities)（83 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -46,7 +46,7 @@
 
 | 测试类 | 守什么 |
 | --- | --- |
-| `CharacterAttributeTests` | `MaxHP` / `ATK` / `DEF` / `PDR` / 暴击闪避 / 系数钳制 / HP·MP·EP 钳制 / 魔抗与护盾分桶 |
+| `CharacterAttributeTests` | `MaxHP` / `ATK` / `DEF` / `PDR` / 暴击闪避 / 系数钳制 / HP·MP·EP 钳制 / 魔抗与护盾分桶 / 护甲穿透与固定减伤钳制 |
 | `CharacterAggregationTests` | 额外值聚合与来源、角色和单位面板、复制复活、魔法卡包 |
 | `CharacterPrimaryAttributeTests` | 核心属性正负百分比、成长、资源边界与主属性传导 |
 | `CharacterProgressionTests` | 等级钳制与回复、`Recovery` 三种语义、`Copy`、装备与卸下、普攻与武器联动 |

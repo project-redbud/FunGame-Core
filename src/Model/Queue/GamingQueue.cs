@@ -4253,19 +4253,29 @@ namespace FunGame.Core.Model.Queue
                 }
             }
 
-            // 物理穿透后的护甲
+            // 物理护甲穿透后的护甲
             double penetratedDEF = 0;
-            // 物理伤害减免
+            // 穿透后的物理伤害减免
             double physicalDamageReduction = 0;
             // 最终的物理伤害
             finalDamage = expectedDamage;
 
             if (options.CalculateReduction)
             {
-                penetratedDEF = (1 - actor.PhysicalPenetration) * enemy.DEF;
-                physicalDamageReduction = penetratedDEF / (penetratedDEF + GameplayEquilibriumConstant.DEFReductionFactor);
-                options.DefenseReduction = expectedDamage * Calculation.PercentageCheck(physicalDamageReduction + enemy.ExPDR);
-                finalDamage = expectedDamage - options.DefenseReduction;
+                // 百分比护甲穿透先于固定值结算
+                penetratedDEF = Math.Max(0, (1 - actor.DEFPenetrationPercentage) * enemy.DEF - actor.DEFPenetration);
+                double armorReduction = penetratedDEF / (penetratedDEF + GameplayEquilibriumConstant.DEFReductionFactor);
+
+                // PDR 允许负数以产生额外伤害；上限与 Character.PDR 一致
+                physicalDamageReduction = Math.Min(1, armorReduction + enemy.ExPDR);
+
+                // 物理穿透直接作用于百分比减伤
+                physicalDamageReduction *= 1 - actor.PhysicalPenetration;
+                double damageAfterPercentage = expectedDamage * (1 - physicalDamageReduction);
+
+                // 固定减伤与百分比减伤在同一减伤区间结算
+                finalDamage = Math.Max(0, damageAfterPercentage - enemy.FPDR);
+                options.DefenseReduction = expectedDamage - finalDamage;
             }
             ctx.Damage = finalDamage;
 
@@ -4385,11 +4395,12 @@ namespace FunGame.Core.Model.Queue
                 // 魔法穿透后的魔法抗性
                 MDF = (1 - actor.MagicalPenetration) * MDF;
 
-                // 魔法抗性减伤
-                options.DefenseReduction = expectedDamage * MDF;
+                // 魔法抗性减伤之后扣除固定魔法减伤
+                double damageAfterPercentage = expectedDamage * (1 - MDF);
 
                 // 最终的魔法伤害
-                finalDamage = expectedDamage - options.DefenseReduction;
+                finalDamage = Math.Max(0, damageAfterPercentage - enemy.FMDR);
+                options.DefenseReduction = expectedDamage - finalDamage;
             }
             ctx.Damage = finalDamage;
 

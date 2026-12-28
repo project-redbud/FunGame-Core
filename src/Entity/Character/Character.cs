@@ -474,7 +474,7 @@ namespace FunGame.Core.Entity
         public double DEF => BaseDEF + ExDEF;
 
         /// <summary>
-        /// 物理伤害减免(%) = [ 与物理护甲相关 ] + 额外物理伤害减免(%)
+        /// 物理伤害减免(%) = [ 与物理护甲相关 ] + 额外物理伤害减免(%)；允许负值造成额外伤害，最高为 1
         /// </summary>
         public double PDR
         {
@@ -486,9 +486,18 @@ namespace FunGame.Core.Entity
         }
 
         /// <summary>
-        /// 额外物理伤害减免(%) [ 与技能和物品相关 ]
+        /// 额外物理伤害减免(%) [ 与技能和物品相关，允许负值 ]
         /// </summary>
         public double ExPDR { get; set; } = 0;
+
+        /// <summary>
+        /// 固定物理伤害减免 [ 与技能和物品相关，不能为负 ]
+        /// </summary>
+        public double FPDR
+        {
+            get;
+            set => field = Math.Max(0, value);
+        }
 
         /// <summary>
         /// 魔法抗性(%) [ 与技能和物品相关 ]
@@ -496,7 +505,34 @@ namespace FunGame.Core.Entity
         public MagicResistance MDF { get; set; }
 
         /// <summary>
-        /// 物理穿透(%) [ 与技能和物品相关 ]
+        /// 固定魔法伤害减免 [ 与技能和物品相关，不能为负 ]
+        /// </summary>
+        public double FMDR
+        {
+            get;
+            set => field = Math.Max(0, value);
+        }
+
+        /// <summary>
+        /// 物理护甲穿透固定值 [ 与技能和物品相关，不能为负 ]
+        /// </summary>
+        public double DEFPenetration
+        {
+            get;
+            set => field = Math.Max(0, value);
+        }
+
+        /// <summary>
+        /// 物理护甲穿透率(%) [ 与技能和物品相关，范围 0 至 1 ]
+        /// </summary>
+        public double DEFPenetrationPercentage
+        {
+            get => Calculation.PercentageCheck(field);
+            set => field = Calculation.PercentageCheck(value);
+        }
+
+        /// <summary>
+        /// 物理穿透(%) [ 与技能和物品相关，直接穿透物理伤害减免，范围 0 至 1 ]
         /// </summary>
         public double PhysicalPenetration
         {
@@ -1814,7 +1850,9 @@ namespace FunGame.Core.Entity
             pairs.Add(new("攻击力", $"{ATK:0.##}" + (exATK != 0 ? $" [{BaseATK:0.##} {(exATK >= 0 ? "+" : "-")} {Math.Abs(exATK):0.##}]" : "")));
             double exDEF = ExDEF;
             pairs.Add(new("物理护甲", $"{DEF:0.##}" + (exDEF != 0 ? $" [{BaseDEF:0.##} {(exDEF >= 0 ? "+" : "-")} {Math.Abs(exDEF):0.##}]" : "") + $" ({PDR * 100:0.##}%)"));
+            pairs.Add(new("固定物理减伤", $"{FPDR:0.##}"));
             pairs.Add(new("魔法抗性", GetMagicResistanceInfo().Trim()));
+            pairs.Add(new("固定魔法减伤", $"{FMDR:0.##}"));
             double exSPD = AGI * GameplayEquilibriumConstant.AGItoSPDMultiplier + ExSPD;
             pairs.Add(new("行动速度", $"{SPD:0.##}" + (exSPD != 0 ? $" [{InitialSPD:0.##} {(exSPD >= 0 ? "+" : "-")} {Math.Abs(exSPD):0.##}]" : "") + $" ({ActionCoefficient * 100:0.##}%)"));
             pairs.Add(new("核心属性", CharacterSet.GetPrimaryAttributeName(PrimaryAttribute)));
@@ -1832,6 +1870,8 @@ namespace FunGame.Core.Entity
             pairs.Add(new("生命偷取", $"{Lifesteal * 100:0.##}%"));
             pairs.Add(new("冷却缩减", $"{CDR * 100:0.##}%"));
             pairs.Add(new("加速系数", $"{AccelerationCoefficient * 100:0.##}%"));
+            pairs.Add(new("物理护甲穿透", $"{DEFPenetration:0.##}"));
+            pairs.Add(new("物理护甲穿透率", $"{DEFPenetrationPercentage * 100:0.##}%"));
             pairs.Add(new("物理穿透", $"{PhysicalPenetration * 100:0.##}%"));
             pairs.Add(new("魔法穿透", $"{MagicalPenetration * 100:0.##}%"));
             pairs.Add(new("魔法消耗减少", $"{INT * GameplayEquilibriumConstant.INTtoCastMPReduce * 100:0.##}%"));
@@ -2182,6 +2222,9 @@ namespace FunGame.Core.Entity
                 c.ExATKPercentage = ExATKPercentage;
                 c.ExDEF2 = ExDEF2;
                 c.ExDEFPercentage = ExDEFPercentage;
+                c.ExPDR = ExPDR;
+                c.FPDR = FPDR;
+                c.FMDR = FMDR;
                 c.ExHR = ExHR;
                 c.ExMR = ExMR;
                 c.ExSTRPercentage = ExSTRPercentage;
@@ -2197,6 +2240,8 @@ namespace FunGame.Core.Entity
                 c.ExCritRate = ExCritRate;
                 c.ExCritDMG = ExCritDMG;
                 c.ExEvadeRate = ExEvadeRate;
+                c.DEFPenetration = DEFPenetration;
+                c.DEFPenetrationPercentage = DEFPenetrationPercentage;
                 c.PhysicalPenetration = PhysicalPenetration;
                 c.MagicalPenetration = MagicalPenetration;
                 c.MDF = MDF.Copy();
@@ -2293,7 +2338,12 @@ namespace FunGame.Core.Entity
             InitialDEF = c.InitialDEF;
             ExDEF2 = c.ExDEF2;
             ExDEFPercentage = c.ExDEFPercentage;
+            ExPDR = c.ExPDR;
+            FPDR = c.FPDR;
+            FMDR = c.FMDR;
             MDF = c.MDF.Copy();
+            DEFPenetration = c.DEFPenetration;
+            DEFPenetrationPercentage = c.DEFPenetrationPercentage;
             PhysicalPenetration = c.PhysicalPenetration;
             MagicalPenetration = c.MagicalPenetration;
             InitialHR = c.InitialHR;

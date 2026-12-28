@@ -133,6 +133,30 @@ public class CharacterAttributeTests
     }
 
     [Fact]
+    public void DefenseAttributes_ClampFixedAndPenetrationButAllowNegativeReduction()
+    {
+        Character character = EntitiesHelper.NewCharacter();
+
+        character.FPDR = -10;
+        character.FMDR = -5;
+        character.DEFPenetration = -20;
+        character.DEFPenetrationPercentage = 2;
+
+        Assert.Equal(0d, character.FPDR, 3);
+        Assert.Equal(0d, character.FMDR, 3);
+        Assert.Equal(0d, character.DEFPenetration, 3);
+        Assert.Equal(1d, character.DEFPenetrationPercentage, 3);
+
+        character.DEFPenetrationPercentage = -1;
+        Assert.Equal(0d, character.DEFPenetrationPercentage, 3);
+
+        character.ExPDR = -.5;
+        character.MDF[MagicType.Bright] = -.25;
+        Assert.Equal(-.5, character.PDR, 3);
+        Assert.Equal(-.25, character.MDF[MagicType.Bright], 3);
+    }
+
+    [Fact]
     public void Shield_TotalsGroupPhysicalMagicalAndMix()
     {
         Shield shield = new()

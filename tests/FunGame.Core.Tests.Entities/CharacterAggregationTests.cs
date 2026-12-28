@@ -104,6 +104,67 @@ public class CharacterAggregationTests
     }
 
     [Fact]
+    public void DefenseAttributes_RoundTripCopyAndRespawn()
+    {
+        const string json = """
+            {
+                "Level": 1, "InitialDEF": 100,
+                "ExPDR": 0.15, "FPDR": 20, "FMDR": 15,
+                "DEFPenetration": 30, "DEFPenetrationPercentage": 0.25,
+                "PhysicalPenetration": 0.4, "MagicalPenetration": 0.35
+            }
+            """;
+        Character character = JsonService.GetObject<Character>(json)!;
+
+        Assert.Equal(.15, character.ExPDR, 3);
+        Assert.Equal(20, character.FPDR, 3);
+        Assert.Equal(15, character.FMDR, 3);
+        Assert.Equal(30, character.DEFPenetration, 3);
+        Assert.Equal(.25, character.DEFPenetrationPercentage, 3);
+        Dictionary<string, string> values = character.GetAttributeValues();
+        Assert.Equal("20", values["固定物理减伤"]);
+        Assert.Equal("15", values["固定魔法减伤"]);
+        Assert.Equal("30", values["物理护甲穿透"]);
+        Assert.Equal("25%", values["物理护甲穿透率"]);
+
+        Character copy = character.Copy(copyEx: true);
+        Assert.Equal(character.ExPDR, copy.ExPDR, 3);
+        Assert.Equal(character.FPDR, copy.FPDR, 3);
+        Assert.Equal(character.FMDR, copy.FMDR, 3);
+        Assert.Equal(character.DEFPenetration, copy.DEFPenetration, 3);
+        Assert.Equal(character.DEFPenetrationPercentage, copy.DEFPenetrationPercentage, 3);
+        Assert.Equal(character.PhysicalPenetration, copy.PhysicalPenetration, 3);
+        Assert.Equal(character.MagicalPenetration, copy.MagicalPenetration, 3);
+
+        Character plain = character.Copy();
+        Assert.Equal(0d, plain.ExPDR, 3);
+        Assert.Equal(0d, plain.FPDR, 3);
+        Assert.Equal(0d, plain.FMDR, 3);
+        Assert.Equal(0d, plain.DEFPenetration, 3);
+        Assert.Equal(0d, plain.DEFPenetrationPercentage, 3);
+
+        string encoded = JsonService.GetString(character);
+        Character decoded = JsonService.GetObject<Character>(encoded)!;
+       Unit decodedUnit = JsonService.GetObject<Unit>(encoded)!;
+        Assert.Equal(character.ExPDR, decoded.ExPDR, 3);
+        Assert.Equal(character.FPDR, decoded.FPDR, 3);
+        Assert.Equal(character.FMDR, decoded.FMDR, 3);
+        Assert.Equal(character.DEFPenetration, decoded.DEFPenetration, 3);
+        Assert.Equal(character.DEFPenetrationPercentage, decoded.DEFPenetrationPercentage, 3);
+        Assert.Equal(character.PhysicalPenetration, decoded.PhysicalPenetration, 3);
+        Assert.Equal(character.MagicalPenetration, decoded.MagicalPenetration, 3);
+        Assert.Equal(character.FPDR, decodedUnit.FPDR, 3);
+        Assert.Equal(character.DEFPenetrationPercentage, decodedUnit.DEFPenetrationPercentage, 3);
+
+        character.Respawn(decoded);
+        Assert.Equal(0d, character.ExPDR, 3);
+        Assert.Equal(0d, character.FPDR, 3);
+        Assert.Equal(0d, character.FMDR, 3);
+        Assert.Equal(0d, character.DEFPenetration, 3);
+        Assert.Equal(0d, character.DEFPenetrationPercentage, 3);
+    }
+
+    [Fact]
     public void MagicCardPack_UpdatesPointSlotsAndRestoresResonance()
     {
         Character character = JsonService.GetObject<Character>(AttributeJson)!;

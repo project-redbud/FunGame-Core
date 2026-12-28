@@ -2,7 +2,7 @@
 
 > **面向**：要改伤害公式、技能施放、特效钩子的开发者。
 > **规则本身**见文档站：[伤害计算](https://project-redbud.github.io/guide/damage)、[技能系统](https://project-redbud.github.io/guide/skills)、[特效系统](https://project-redbud.github.io/guide/effects)。
-> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（90 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（99 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -46,7 +46,7 @@
 
 | 测试类 | 守什么 |
 | --- | --- |
-| `DamageCalculationTests` | 减伤、穿透、暴击、闪避、魔抗分桶、伤害类型改写、钩子加成位置 |
+| `DamageCalculationTests` | 减伤、物理护甲穿透、固定减伤、负 PDR 加伤、暴击、闪避、魔抗分桶、伤害类型改写、钩子加成位置 |
 | `HookContextTests` | 伤害/护盾/偷取/治疗/死亡上下文的来源字段、动作上下文与动作帧快照 |
 | `HookContextAdvancedTests` | 嵌套伤害层级、多段元数据、应用后拆解快照、施法阶段与协同归属及低频上下文字段 |
 | `DamagePipelineTests` | 护盾吸收与分桶、免疫分支、生命偷取、EP 获取、致死与助攻、治疗上限 |
