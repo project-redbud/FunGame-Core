@@ -46,6 +46,35 @@ public class CharacterProgressionTests
     }
 
     [Fact]
+    public void Recovery_ByTime_RecoversEnergyAndClampsToMaxEp()
+    {
+        Character character = EntitiesHelper.NewCharacter(hp: 100, mp: 100);
+        character.ER = 2.5;
+        character.EP = 10;
+
+        character.Recovery(4);
+
+        Assert.Equal(20d, character.EP, 3);
+
+        character.EP = character.GameplayEquilibriumConstant.MaxEP - 5;
+        character.Recovery(4);
+
+        Assert.Equal(character.GameplayEquilibriumConstant.MaxEP, character.EP, 3);
+    }
+
+    [Fact]
+    public void Recovery_ByTime_ExplicitEnergyOverridesRateRecovery()
+    {
+        Character character = EntitiesHelper.NewCharacter(hp: 100, mp: 100);
+        character.ER = 5;
+        character.EP = 0;
+
+        character.Recovery(4, 12);
+
+        Assert.Equal(12d, character.EP, 3);
+    }
+
+    [Fact]
     public void Recovery_ByPastValues_KeepsHpRatio()
     {
         Character character = EntitiesHelper.NewCharacter(hp: 100);

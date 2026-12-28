@@ -50,7 +50,7 @@ public int Level
 | 重载 | 行为 | 典型用途 |
 | --- | --- | --- |
 | `Recovery(double EP = -1)` | `HP = MaxHP; MP = MaxMP`；传了 `EP` 才覆盖能量 | 出生、升级、复活 |
-| `Recovery(int time, double EP = -1)` | `HP += HR × time`、`MP += MR × time`（`time > 0` 才生效） | 时间流逝按回复力回血 |
+| `Recovery(int time, double EP = -1)` | `HP += HR × time`、`MP += MR × time`、`EP += ER × time`（`time > 0` 才生效）；传入 `EP` 时在最后覆盖能量 | 时间流逝按回复力回血回蓝回能 |
 | `Recovery(pastHP, pastMP, pastMaxHP, pastMaxMP)` | 对应旧资源与旧上限均大于 0 时，按**旧比例**回填；否则不改该资源 | 上限变化时保持正资源的百分比 |
 
 > `InitialHR` / `InitialMR` 默认都是 **0**，最终 `HR` / `MR` 还包含力量 / 智力与额外回复贡献。全为 0 时没有自然回复，不能只看初始项判断。
@@ -97,6 +97,8 @@ effect.GamingQueue;                     // 仍为 null
 | `Level_IsClampedToConfiguredRange` | 0 → 1，9999 → `MaxLevel` |
 | `LevelChange_RefillsHpAndMp` | 升级后满血满蓝 |
 | `Recovery_ByTime_AddsRecoveryRate` | `HR`/`MR` = 1 时，50 → 60 |
+| `Recovery_ByTime_RecoversEnergyAndClampsToMaxEp` | `ER = 2.5` 时 4 单位时间回复 10 点能量，超过 `MaxEP` 时钳制 |
+| `Recovery_ByTime_ExplicitEnergyOverridesRateRecovery` | 显式传入 `EP` 时覆盖 `ER` 按时间回复的能量 |
 | `Recovery_ByPastValues_KeepsHpRatio` | 按旧比例回填（40/100 → 新上限的 40%） |
 | `Copy_RefillsHpAndProducesIndependentCharacter` | 副本满血且互不影响 |
 | `Equip_PutsItemIntoMatchingSlotAndReturnsPrevious` | 返回被替换装备，自动选槽 |

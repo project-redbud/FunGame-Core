@@ -23,4 +23,10 @@ public readonly record struct BeforeApplyRecoveryResult
     /// [聚合: 覆盖后者胜] 返回非 null 时覆盖本回合 MR 回复量。
     /// </summary>
     public double? MROverride { get; init; }
+
+    /// <summary>
+    /// 能量回复值的覆盖，默认 null = 不干预。<para/>
+    /// [聚合: 覆盖后者胜] 返回非 null 时覆盖本回合 ER 回复量。
+    /// </summary>
+    public double? EROverride { get; init; }
 }

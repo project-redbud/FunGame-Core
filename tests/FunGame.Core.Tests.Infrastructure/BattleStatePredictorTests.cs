@@ -45,4 +45,20 @@ public class BattleStatePredictorTests
         Assert.Equal("长剑", Assert.Single(checkpoint.EquipmentsDetail).ItemName);
         Assert.Equal("武器", checkpoint.EquipmentsDetail[0].Description);
     }
+
+    [Fact]
+    public void Predict_AppliesEnergyRecoveryFromERWithoutMutatingCheckpoint()
+    {
+        Character actor = new() { Name = "甲" };
+        CharacterStateSnapshot checkpoint = new() { Character = actor, HP = 100, MaxHP = 100, MP = 50, MaxMP = 50, EP = 10, ER = 2.5 };
+        RoundRecord baseline = new(1) { Actor = actor, Checkpoint = [checkpoint] };
+        RoundRecord next = new(2) { Actor = actor, TotalTime = 4 };
+
+        CharacterStateSnapshot predicted = Assert.IsType<CharacterStateSnapshot>(
+            BattleStatePredictor.Predict([baseline, next], 2, actor.Guid));
+
+        Assert.Equal(20d, predicted.EP, 3);
+        Assert.Equal(2.5, predicted.ER, 3);
+        Assert.Equal(10d, checkpoint.EP, 3);
+    }
 }

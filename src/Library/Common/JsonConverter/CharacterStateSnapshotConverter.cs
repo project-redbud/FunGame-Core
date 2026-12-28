@@ -44,6 +44,9 @@ namespace FunGame.Core.Library.Common.JsonConverter
                 case nameof(CharacterStateSnapshot.MR):
                     result.MR = reader.GetDouble();
                     break;
+                case nameof(CharacterStateSnapshot.ER):
+                    result.ER = reader.GetDouble();
+                    break;
                 case nameof(CharacterStateSnapshot.Equipments):
                     Dictionary<int, long> equips = JsonService.GetObject<Dictionary<int, long>>(ref reader, options) ?? [];
                     foreach (KeyValuePair<int, long> kvp in equips)
@@ -82,6 +85,7 @@ namespace FunGame.Core.Library.Common.JsonConverter
             writer.WriteNumber(nameof(CharacterStateSnapshot.EP), value.EP);
             writer.WriteNumber(nameof(CharacterStateSnapshot.HR), value.HR);
             writer.WriteNumber(nameof(CharacterStateSnapshot.MR), value.MR);
+            writer.WriteNumber(nameof(CharacterStateSnapshot.ER), value.ER);
             writer.WritePropertyName(nameof(CharacterStateSnapshot.Attributes));
             JsonSerializer.Serialize(writer, value.Attributes, options);
             writer.WritePropertyName(nameof(CharacterStateSnapshot.Equipments));

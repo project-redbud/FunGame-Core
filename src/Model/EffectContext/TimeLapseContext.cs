@@ -28,5 +28,10 @@ namespace FunGame.Core.Model.EffectContext
         /// 本回合魔法回复值
         /// </summary>
         public double MR { get; internal set; } = 0;
+
+        /// <summary>
+        /// 本回合能量回复值
+        /// </summary>
+        public double ER { get; internal set; } = 0;
     }
 }

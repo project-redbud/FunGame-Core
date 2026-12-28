@@ -40,13 +40,14 @@ namespace FunGame.Core.Api
                 double currentTime = round.TotalTime;
                 double elapsed = Math.Max(0, currentTime - prevTime);
 
-                // 时间流逝：自动回复（存活角色按 HR/MR × 时间），技能冷却与特效剩余时间沿时间轴递减
+                // 时间流逝：自动回复（存活角色按 HR/MR/ER × 时间），技能冷却与特效剩余时间沿时间轴递减
                 foreach (CharacterStateSnapshot state in states.Values)
                 {
                     if (state.HP > 0)
                     {
                         state.HP = Math.Min(state.MaxHP, state.HP + state.HR * elapsed);
                         state.MP = Math.Min(state.MaxMP, state.MP + state.MR * elapsed);
+                        state.EP = Math.Min(General.GameplayEquilibriumConstant.MaxEP, state.EP + Math.Max(0, state.ER) * elapsed);
                     }
                     foreach (SkillStateSnapshot skill in state.Skills)
                     {
@@ -162,7 +163,8 @@ namespace FunGame.Core.Api
                 MaxMP = source.MaxMP,
                 EP = source.EP,
                 HR = source.HR,
-                MR = source.MR
+                MR = source.MR,
+                ER = source.ER
             };
             foreach (KeyValuePair<string, string> kv in source.Attributes)
             {

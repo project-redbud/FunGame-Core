@@ -50,6 +50,7 @@ Character / Unit 的属性 JSON 保存初始配置、成长、固定点数与比
 | `CDR` | `Min(1, INT × INTtoCDRMultiplier + ExCDR)`，只限制上界 |
 | `CritRate` / `CritDMG` / `EvadeRate` | 基准值（0.05 / 1.25 / 0.05）+ 敏捷或力量贡献 + `Ex*`；CritRate 与 EvadeRate 经 `PercentageCheck` 钳到 `[0,1]`，CritDMG 不钳制 |
 | `HR` / `MR` | `Max(0, InitialHR + STR × STRtoHRFactor + ExHR)`，同理 `MR` 用 `INT` |
+| `ER` | 能量回复速率，无基础值；`TimeLapse` 按 `ER × elapsed` 回复 EP（受 `MaxEP` 钳制），`Recovery(int time)` 同步按时间回复；`ER > 0` 时属性面板在魔法回复后换行显示 `能量回复：X` |
 
 系数全在 `Model/Framework/EquilibriumConstant.cs`，**改系数就是改全局平衡**。
 

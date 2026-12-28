@@ -3,6 +3,7 @@ using FunGame.Core.Api;
 using FunGame.Core.Entity;
 using FunGame.Core.Library.Common.JsonConverter;
 using FunGame.Core.Library.Constant;
+using FunGame.Core.Model.Framework;
 
 namespace FunGame.Core.Tests.Infrastructure;
 
@@ -36,6 +37,21 @@ public class JsonConverterTests
         Assert.Equal(1001, decoded.Id);
         Assert.Equal("自定义特效", decoded.Name);
         Assert.Equal(20d, Convert.ToDouble(decoded.Values["exatk"]), 3);
+    }
+
+    [Fact]
+    public void CharacterStateSnapshot_RoundTripsEnergyRecovery()
+    {
+        Character actor = new() { Name = "甲" };
+        CharacterStateSnapshot snapshot = new() { Character = actor, HP = 80, MaxHP = 100, MP = 40, MaxMP = 50, EP = 30, HR = 1, MR = 2, ER = 3 };
+
+        CharacterStateSnapshot? decoded = NetworkUtility.JsonDeserialize<CharacterStateSnapshot>(NetworkUtility.JsonSerialize(snapshot));
+
+        Assert.NotNull(decoded);
+        Assert.Equal(1d, decoded.HR, 3);
+        Assert.Equal(2d, decoded.MR, 3);
+        Assert.Equal(3d, decoded.ER, 3);
+        Assert.Equal(30d, decoded.EP, 3);
     }
 
     [Fact]
