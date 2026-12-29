@@ -43,7 +43,7 @@ Character / Unit 的属性 JSON 保存初始配置、成长、固定点数与比
 | `ATK` / `DEF` | `Base + Ex`；`BaseDEF` 含 `BaseSTR × STRtoDEFFactor` |
 | `PDR` | `Min(1, DEF / (DEF + DEFReductionFactor) + ExPDR)`；允许负值（额外伤害），最高为 1 |
 | `DEFPenetration` / `DEFPenetrationPercentage` | 物理护甲穿透固定值 / 百分比（`[0,1]`），无基础值，直接由技能或物品提供 |
-| `FPDR` / `FMDR` | 固定物理 / 魔法伤害减免，无基础值，不能为负，在百分比减伤之后扣除 |
+| `FPDR` / `FMDR` | 固定物理 / 魔法伤害减免，无基础值，允许负值，负值使受到的对应类型伤害增加，在百分比减伤之后扣除 |
 | `SPD` | `Max(0, InitialSPD + AGI × AGItoSPDMultiplier + ExSPD)` |
 | `ActionCoefficient` | `Clamp(SPD / SPDUpperLimit + ExActionCoefficient, 0, 0.9)` —— 直接缩小动作硬直 |
 | `AccelerationCoefficient` | `Min(1, INT × … + ExAccelerationCoefficient)` —— 缩短吟唱 |
@@ -62,7 +62,8 @@ Character / Unit 的属性 JSON 保存初始配置、成长、固定点数与比
 | `EP` | `[0, GameplayEquilibriumConstant.MaxEP]` |
 | `PhysicalPenetration` / `MagicalPenetration` | `PercentageCheck` → `[0, 1]`，直接穿透 PDR / MDF |
 | `DEFPenetrationPercentage` | `PercentageCheck` → `[0, 1]` |
-| `DEFPenetration` / `FPDR` / `FMDR` | setter `Max(0, value)`，不允许负值 |
+| `DEFPenetration` | setter `Max(0, value)`，不允许负值 |
+| `FPDR` / `FMDR` | 允许负值；负值在百分比减伤后按固定值增加伤害 |
 | `ExPDR` / `MagicResistance` 分桶 | 允许负值；负值使伤害高于期望值（额外伤害） |
 | `ActionCoefficient` | `[0, 0.9]` |
 | `MagicResistance` 分桶 | setter `Min(1, value)` |
@@ -84,8 +85,9 @@ Character / Unit 的属性 JSON 保存初始配置、成长、固定点数与比
 | `Defense_ProducesPhysicalDamageReduction` | `DEF = DEFReductionFactor` → `PDR = 0.5` |
 | `SpeedDerivedCoefficients_AreClamped` | `ActionCoefficient` 上限 0.9 |
 | `PenetrationRate_IsClampedIntoPercentageRange` | 穿透越界被钳到 `[0,1]` |
-| `DefenseAttributes_ClampFixedAndPenetrationButAllowNegativeReduction` | 新减伤/穿透属性钳制与负 PDR / MDF 保留 |
+| `DefenseAttributes_ClampPenetrationButAllowNegativeReduction` | 穿透属性钳制与负 PDR / MDF / FPDR / FMDR 保留 |
 | `DefenseAttributes_RoundTripCopyAndRespawn` | 新属性与 `ExPDR` 的 JSON、Copy、Respawn 生命周期 |
+| `Physical_NegativeFPDRIncreasesDamage` / `Magical_NegativeFMDRIncreasesDamage` | 负固定减伤增加对应类型伤害 |
 | `HpMpAndEp_AreClampedIntoRange` | 三个资源池的上下界 |
 | `MagicResistance_ClampsAndAverages` | 分桶 setter 钳制与 `Avg`（9 桶均值，4 位小数） |
 | `Shield_TotalsGroupPhysicalMagicalAndMix` | 护盾三类桶与索引器读写 |

@@ -491,13 +491,9 @@ namespace FunGame.Core.Entity
         public double ExPDR { get; set; } = 0;
 
         /// <summary>
-        /// 固定物理伤害减免 [ 与技能和物品相关，不能为负 ]
+        /// 固定物理伤害减免 [ 与技能和物品相关，允许负值，负值会使受到的物理伤害增加 ]
         /// </summary>
-        public double FPDR
-        {
-            get;
-            set => field = Math.Max(0, value);
-        }
+        public double FPDR { get; set; } = 0;
 
         /// <summary>
         /// 魔法抗性(%) [ 与技能和物品相关 ]
@@ -505,13 +501,9 @@ namespace FunGame.Core.Entity
         public MagicResistance MDF { get; set; }
 
         /// <summary>
-        /// 固定魔法伤害减免 [ 与技能和物品相关，不能为负 ]
+        /// 固定魔法伤害减免 [ 与技能和物品相关，允许负值，负值会使受到的魔法伤害增加 ]
         /// </summary>
-        public double FMDR
-        {
-            get;
-            set => field = Math.Max(0, value);
-        }
+        public double FMDR { get; set; } = 0;
 
         /// <summary>
         /// 物理护甲穿透固定值 [ 与技能和物品相关，不能为负 ]
