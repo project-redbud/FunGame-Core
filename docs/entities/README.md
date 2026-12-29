@@ -46,7 +46,7 @@
 
 | 测试类 | 守什么 |
 | --- | --- |
-| `CharacterAttributeTests` | `MaxHP` / `ATK` / `DEF` / `PDR` / 暴击闪避 / 系数钳制 / HP·MP·EP 钳制 / 魔抗与护盾分桶 / 护甲穿透与固定减伤钳制 |
+| `CharacterAttributeTests` | `MaxHP` / `ATK` / `DEF` / `PDR` / 暴击闪避 / 系数钳制 / HP·MP·EP 钳制 / 魔抗与护盾分桶 / 护甲穿透钳制与负固定减伤 |
 | `CharacterAggregationTests` | 额外值聚合与来源、角色和单位面板（含 `ER > 0` 能量回复行）、复制复活、魔法卡包 |
 | `CharacterPrimaryAttributeTests` | 核心属性正负百分比、成长、资源边界与主属性传导 |
 | `CharacterProgressionTests` | 等级钳制与回复、`Recovery` 三种语义（含 ER 回复 EP 与显式 EP 覆盖）、`Copy`、装备与卸下、普攻与武器联动 |

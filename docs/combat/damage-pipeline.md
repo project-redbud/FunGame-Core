@@ -31,14 +31,14 @@
 
 | 伤害类型 | 减伤 | 备注 |
 | --- | --- | --- |
-| 物理 | `effectiveDEF = Max(0, enemy.DEF * (1 - actor.DEFPenetrationPercentage) - actor.DEFPenetration)`<br>`armorReduction = effectiveDEF / (effectiveDEF + DEFReductionFactor)`<br>`PDR = Min(1, armorReduction + enemy.ExPDR)`<br>`finalPDR = PDR * (1 - actor.PhysicalPenetration)`<br>`final = Max(0, expected * (1 - finalPDR) - enemy.FPDR)` | `DEFReductionFactor` 默认 240；`PDR`/`ExPDR` 允许为负，负值产生额外伤害；`DEFPenetrationPercentage` 与 `DEFPenetration` 先于护甲减免公式生效；`PhysicalPenetration` 直接穿透 `PDR`；`FPDR` 在百分比减伤后扣除且不低于 0 |
-| 魔法 | `MDF = (1 - actor.MagicalPenetration) * enemy.MDF[magicType]`<br>`final = Max(0, expected * (1 - MDF) - enemy.FMDR)` | 魔抗按**魔法类型分桶**，未设过的桶为 0；`MDF` 允许为负；`FMDR` 在百分比减伤后扣除且不低于 0 |
+| 物理 | `effectiveDEF = Max(0, enemy.DEF * (1 - actor.DEFPenetrationPercentage) - actor.DEFPenetration)`<br>`armorReduction = effectiveDEF / (effectiveDEF + DEFReductionFactor)`<br>`PDR = Min(1, armorReduction + enemy.ExPDR)`<br>`finalPDR = PDR * (1 - actor.PhysicalPenetration)`<br>`final = Max(0, expected * (1 - finalPDR) - enemy.FPDR)` | `DEFReductionFactor` 默认 240；`PDR`/`ExPDR` 允许为负，负值产生额外伤害；`DEFPenetrationPercentage` 与 `DEFPenetration` 先于护甲减免公式生效；`PhysicalPenetration` 直接穿透 `PDR`；`FPDR` 在百分比减伤后扣除且最终伤害不低于 0，允许负值，负值增加受到的物理伤害 |
+| 魔法 | `MDF = (1 - actor.MagicalPenetration) * enemy.MDF[magicType]`<br>`final = Max(0, expected * (1 - MDF) - enemy.FMDR)` | 魔抗按**魔法类型分桶**，未设过的桶为 0；`MDF` 允许为负；`FMDR` 在百分比减伤后扣除且最终伤害不低于 0，允许负值，负值增加受到的魔法伤害 |
 
 - **闪避**只对普通攻击生效：`if (isNormalAttack && options.CalculateEvade)`；
 - **暴击**：`final *= actor.CritDMG`，返回 `DamageResult.Critical`；`CritRate` 为 0 时必然不暴击；
 - 物理与魔法的百分比减伤、固定减伤都在同一减伤区间结算，随后才进入暴击；`PhysicalPenetration` 为 1 时物理百分比减伤归零，但 `FPDR` 仍会扣除；
 - `options.DefenseReduction` 记录百分比与固定减伤的合计，供 `DamageRecord` 与调试文本使用；
-- `DEFPenetration`、`DEFPenetrationPercentage`、`PhysicalPenetration`、`MagicalPenetration` 均不允许负值，避免反向增加目标防御；`FPDR`/`FMDR` 同样不允许负值。
+- `DEFPenetration`、`DEFPenetrationPercentage`、`PhysicalPenetration`、`MagicalPenetration` 均不允许负值，避免反向增加目标防御；`FPDR`/`FMDR` 允许负值，负值会使受到的对应类型伤害增加。
 
 ## 应用阶段的开关
 
@@ -87,5 +87,6 @@
 | `Physical_PenetrationPiercesPdrIncludingExPdr` | 物理穿透直接穿透含 `ExPDR` 在内的 PDR |
 | `Physical_NegativeExPdrIncreasesDamage` / `Magical_NegativeResistanceIncreasesDamage` | 负 `ExPDR` / 负 `MDF` 产生额外伤害 |
 | `Physical_FPDRIsAppliedAfterPercentageReductionAndFloorsAtZero` / `Magical_FMDRIsAppliedAfterResistanceReduction` | 固定减伤在百分比减伤后扣除且不低于 0 |
+| `Physical_NegativeFPDRIncreasesDamage` / `Magical_NegativeFMDRIncreasesDamage` | 负 `FPDR` / `FMDR` 按固定值增加对应类型伤害 |
 | `Physical_CriticalMultipliesPostFixedReductionDamage` | 暴击乘的是固定减伤后的结果 |
 | `CalculateReductionDisabled_SkipsPercentageAndFixedReduction` | 关闭减伤时百分比与固定减伤一并跳过 |

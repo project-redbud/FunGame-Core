@@ -239,6 +239,18 @@ public class DamageCalculationTests
     }
 
     [Fact]
+    public void Physical_NegativeFPDRIncreasesDamage()
+    {
+        Duel duel = new();
+        duel.Enemy.InitialDEF = 240;
+        duel.Enemy.FPDR = -100;
+
+        (DamageResult _, double damage) = duel.Physical(1000);
+
+        Assert.Equal(600d, damage, 3);
+    }
+
+    [Fact]
     public void Physical_CriticalMultipliesPostFixedReductionDamage()
     {
         Duel duel = new();
@@ -265,6 +277,18 @@ public class DamageCalculationTests
         duel.Enemy.FMDR = 10000;
         (DamageResult _, double floored) = duel.Magical(1000, MagicType.Bright);
         Assert.Equal(0d, floored, 3);
+    }
+
+    [Fact]
+    public void Magical_NegativeFMDRIncreasesDamage()
+    {
+        Duel duel = new();
+        duel.Enemy.MDF[MagicType.Bright] = .5;
+        duel.Enemy.FMDR = -100;
+
+        (DamageResult _, double damage) = duel.Magical(1000, MagicType.Bright);
+
+        Assert.Equal(600d, damage, 3);
     }
 
     [Fact]

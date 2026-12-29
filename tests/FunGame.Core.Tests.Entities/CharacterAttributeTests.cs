@@ -133,7 +133,7 @@ public class CharacterAttributeTests
     }
 
     [Fact]
-    public void DefenseAttributes_ClampFixedAndPenetrationButAllowNegativeReduction()
+    public void DefenseAttributes_ClampPenetrationButAllowNegativeReduction()
     {
         Character character = EntitiesHelper.NewCharacter();
 
@@ -142,8 +142,8 @@ public class CharacterAttributeTests
         character.DEFPenetration = -20;
         character.DEFPenetrationPercentage = 2;
 
-        Assert.Equal(0d, character.FPDR, 3);
-        Assert.Equal(0d, character.FMDR, 3);
+        Assert.Equal(-10d, character.FPDR, 3);
+        Assert.Equal(-5d, character.FMDR, 3);
         Assert.Equal(0d, character.DEFPenetration, 3);
         Assert.Equal(1d, character.DEFPenetrationPercentage, 3);
 
