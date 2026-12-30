@@ -37,7 +37,7 @@
 - **闪避**只对普通攻击生效：`if (isNormalAttack && options.CalculateEvade)`；
 - **暴击**：`final *= actor.CritDMG`，返回 `DamageResult.Critical`；`CritRate` 为 0 时必然不暴击；
 - 物理与魔法的百分比减伤、固定减伤都在同一减伤区间结算，随后才进入暴击；`PhysicalPenetration` 为 1 时物理百分比减伤归零，但 `FPDR` 仍会扣除；
-- `options.DefenseReduction` 记录百分比与固定减伤的合计，供 `DamageRecord` 与调试文本使用；
+- `options.DefenseReduction` 保持百分比与固定减伤的合计，供 `DamageRecord` 使用；调试文本使用 `PercentageDefenseReduction` 与 `FixedDefenseReduction` 拆成 `（减伤）` 与 `（固定减伤）` 两个加值，固定减伤按最终伤害归零后的实际扣除值记录，负值显示为 `+`；
 - `DEFPenetration`、`DEFPenetrationPercentage`、`PhysicalPenetration`、`MagicalPenetration` 均不允许负值，避免反向增加目标防御；`FPDR`/`FMDR` 允许负值，负值会使受到的对应类型伤害增加。
 
 ## 应用阶段的开关
@@ -90,3 +90,6 @@
 | `Physical_NegativeFPDRIncreasesDamage` / `Magical_NegativeFMDRIncreasesDamage` | 负 `FPDR` / `FMDR` 按固定值增加对应类型伤害 |
 | `Physical_CriticalMultipliesPostFixedReductionDamage` | 暴击乘的是固定减伤后的结果 |
 | `CalculateReductionDisabled_SkipsPercentageAndFixedReduction` | 关闭减伤时百分比与固定减伤一并跳过 |
+| `DebugLog_SplitsPhysicalReductionAndFixedReduction` / `DebugLog_SplitsMagicalReductionAndFixedReduction` | 调试日志将减伤拆为 `（减伤）` 与 `（固定减伤）` 两个加值 |
+| `DebugLog_SignedFixedReductionShowsIncrease` | 负固定减伤在日志中显示为 `+` 增伤 |
+| `DebugLog_FixedReductionIsCappedByDamageFloor` | 固定减伤超过百分比减伤后伤害时按实际扣除量记录 |

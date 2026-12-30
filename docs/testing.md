@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 650 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 654 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -16,10 +16,10 @@
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 27 | 2 | 25 | 251 | 359 |
-| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 98 | 101 |
+| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 102 | 105 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
-| 合计 | 53 | 4 | 61 | 494 | 650 |
+| 合计 | 53 | 4 | 61 | 498 | 654 |
 
 ## 复核命令
 
@@ -67,7 +67,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | 测试类 | 源文件 | 方法数 | 运行用例 |
 | --- | --- | ---: | ---: |
 | `DamageCalculationTests` | [DamageCalculationTests.cs](../tests/FunGame.Core.Tests.Combat/DamageCalculationTests.cs) | 24 | 24 |
-| `DamagePipelineTests` | [DamagePipelineTests.cs](../tests/FunGame.Core.Tests.Combat/DamagePipelineTests.cs) | 16 | 16 |
+| `DamagePipelineTests` | [DamagePipelineTests.cs](../tests/FunGame.Core.Tests.Combat/DamagePipelineTests.cs) | 20 | 20 |
 | `EffectTests` | [EffectTests.cs](../tests/FunGame.Core.Tests.Combat/EffectTests.cs) | 11 | 11 |
 | `ExemptionRulesTests` | [ExemptionRulesTests.cs](../tests/FunGame.Core.Tests.Combat/ExemptionRulesTests.cs) | 6 | 6 |
 | `HookContextAdvancedTests` | [HookContextAdvancedTests.cs](../tests/FunGame.Core.Tests.Combat/HookContextAdvancedTests.cs) | 11 | 11 |
