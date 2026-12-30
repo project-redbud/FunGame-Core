@@ -1,6 +1,8 @@
 using FunGame.Core.Entity;
 using FunGame.Core.Library.Constant;
 using FunGame.Core.Library.Module.Example;
+using FunGame.Core.Model.Framework;
+using FunGame.Core.Model.Queue;
 
 namespace FunGame.Core.Tests.Combat;
 
@@ -202,5 +204,78 @@ public class DamagePipelineTests
         double dealt = hp - duel.Enemy.HP;
         double expected = 100d + .2 * duel.Actor.ATK;
         Assert.InRange(dealt, expected, expected * duel.Actor.CritDMG);
+    }
+
+    [Fact]
+    public void DebugLog_SplitsPhysicalReductionAndFixedReduction()
+    {
+        (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: 100);
+
+        Assert.Equal(400d, damage, 3);
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DebugLog_SignedFixedReductionShowsIncrease()
+    {
+        (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: -100);
+
+        Assert.Equal(600d, damage, 3);
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） + 100（固定减伤） = 600 点", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DebugLog_FixedReductionIsCappedByDamageFloor()
+    {
+        (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: 10000);
+
+        Assert.Equal(0d, damage, 3);
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 500（固定减伤） = 0 点", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void DebugLog_SplitsMagicalReductionAndFixedReduction()
+    {
+        (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 0, fpdr: 0, magical: true, resistance: .5, fmdr: 100);
+
+        Assert.Equal(400d, damage, 3);
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
+    }
+
+    private static (double Damage, List<string> Lines) CaptureDamageLog(double expected, double defense, double fpdr, bool magical = false, double resistance = 0, double fmdr = 0)
+    {
+        Character actor = CombatHelper.NewCharacter("Actor");
+        Character enemy = CombatHelper.NewCharacter("Enemy");
+        enemy.InitialDEF = defense;
+        enemy.FPDR = fpdr;
+        if (magical)
+        {
+            enemy.MDF[MagicType.Bright] = resistance;
+            enemy.FMDR = fmdr;
+        }
+        List<string> lines = [];
+        MixGamingQueue queue = new([actor, enemy], lines.Add, seed: CombatHelper.Seed) { IsDebug = true };
+        queue.AddCharacter(actor, 0, false);
+        queue.AddCharacter(enemy, 1, false);
+        DamageCalculationOptions options = new(actor)
+        {
+            CalculateEvade = false,
+            CalculateCritical = false,
+            TriggerEffects = false
+        };
+        DamageCalculationOptions? current = options;
+        int changeCount = 0;
+        DamageResult result;
+        double final;
+        if (magical)
+        {
+            result = queue.CalculateMagicalDamage(actor, enemy, false, MagicType.Bright, expected, out final, ref changeCount, ref current);
+        }
+        else
+        {
+            result = queue.CalculatePhysicalDamage(actor, enemy, false, expected, out final, ref changeCount, ref current);
+        }
+        queue.DamageToEnemy(actor, enemy, final, false, magical ? DamageType.Magical : DamageType.Physical, magical ? MagicType.Bright : MagicType.None, result, current);
+        return (final, lines);
     }
 }

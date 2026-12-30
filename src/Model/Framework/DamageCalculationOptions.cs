@@ -129,6 +129,16 @@ namespace FunGame.Core.Model.Framework
         internal double DefenseReduction { get; set; } = 0;
 
         /// <summary>
+        /// 百分比减伤量
+        /// </summary>
+        internal double PercentageDefenseReduction { get; set; } = 0;
+
+        /// <summary>
+        /// 固定减伤量（按最终伤害归零后的实际扣除值记录）
+        /// </summary>
+        internal double FixedDefenseReduction { get; set; } = 0;
+
+        /// <summary>
         /// 特效伤害加成记录（乘区2：暴击和减伤计算后）
         /// </summary>
         internal Dictionary<Effect, double> AfterDamageBonus { get; set; } = [];

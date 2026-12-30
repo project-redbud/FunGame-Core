@@ -3167,7 +3167,8 @@ namespace FunGame.Core.Model.Queue
                         {
                             strBeforeBonus = string.Join("", options.BeforeDamageBonus.Select(kv => $"{(kv.Value >= 0 ? " + " : " - ")}{Math.Abs(kv.Value):0.##}（{kv.Key.Name}）"));
                         }
-                        string strDefenseReduction = options.DefenseReduction == 0 ? "" : ($"{(options.DefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.DefenseReduction):0.##}（减伤）");
+                        string strDefenseReduction = options.PercentageDefenseReduction == 0 ? "" : ($"{(options.PercentageDefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.PercentageDefenseReduction):0.##}（减伤）");
+                        string strFixedDefenseReduction = options.FixedDefenseReduction == 0 ? "" : ($"{(options.FixedDefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.FixedDefenseReduction):0.##}（固定减伤）");
                         string strCriticalDamage = options.CriticalDamage == 0 ? "" : ($"{(options.CriticalDamage >= 0 ? " + " : " - ")}{Math.Abs(options.CriticalDamage):0.##}（暴击）");
                         string strAfterBonus = "";
                         if (options.AfterDamageBonus.Count > 0)
@@ -3176,7 +3177,7 @@ namespace FunGame.Core.Model.Queue
                         }
                         string strMagicEfficacyDamage = options.MagicEfficacyDamage == 0 ? "" : ($"{(options.MagicEfficacyDamage >= 0 ? " + " : " - ")}{Math.Abs(options.MagicEfficacyDamage):0.##}（魔法效能：{options.MagicEfficacy * 100:0.##}%）");
                         string strShieldReduction = options.ShieldReduction == 0 ? "" : ($"{(options.ShieldReduction >= 0 ? " - " : " + ")}{Math.Abs(options.ShieldReduction):0.##}（护盾）");
-                        strDamageMessage += $"【{options.ExpectedDamage:0.##}（基础）{strBeforeBonus}{strDefenseReduction}{strCriticalDamage}{strAfterBonus}{strMagicEfficacyDamage}{strShieldReduction} = {options.ActualDamage:0.##} 点{damageTypeString}】";
+                        strDamageMessage += $"【{options.ExpectedDamage:0.##}（基础）{strBeforeBonus}{strDefenseReduction}{strFixedDefenseReduction}{strCriticalDamage}{strAfterBonus}{strMagicEfficacyDamage}{strShieldReduction} = {options.ActualDamage:0.##} 点{damageTypeString}】";
                     }
                     WriteLine(strDamageMessage);
 
@@ -4286,6 +4287,8 @@ namespace FunGame.Core.Model.Queue
 
                 // 固定减伤与百分比减伤在同一减伤区间结算
                 finalDamage = Math.Max(0, damageAfterPercentage - enemy.FPDR);
+                options.PercentageDefenseReduction = expectedDamage - damageAfterPercentage;
+                options.FixedDefenseReduction = damageAfterPercentage - finalDamage;
                 options.DefenseReduction = expectedDamage - finalDamage;
             }
             ctx.Damage = finalDamage;
@@ -4411,6 +4414,8 @@ namespace FunGame.Core.Model.Queue
 
                 // 最终的魔法伤害
                 finalDamage = Math.Max(0, damageAfterPercentage - enemy.FMDR);
+                options.PercentageDefenseReduction = expectedDamage - damageAfterPercentage;
+                options.FixedDefenseReduction = damageAfterPercentage - finalDamage;
                 options.DefenseReduction = expectedDamage - finalDamage;
             }
             ctx.Damage = finalDamage;
