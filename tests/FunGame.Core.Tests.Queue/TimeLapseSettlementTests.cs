@@ -34,24 +34,25 @@ public class TimeLapseSettlementTests
     }
 
     [Fact]
-    public void TimeLapse_BeforeTimeElapsedAdjustsGlobalElapsedAndGridEffects()
+    public void TimeLapse_BeforeTimeElapsedReturnsFalseSkipsMapSettlementOnly()
     {
         Character a = QueueTestHelper.NewCharacter("A");
         CountingMap template = new();
         MixGamingQueue queue = new([a], _ => { }, template, seed: QueueTestHelper.Seed);
         CountingMap map = Assert.IsType<CountingMap>(queue.Map);
-        map.ForcedElapsed = 1.5;
+        map.SkipElapsed = true;
         Effect gridEffect = new() { Durative = true, Duration = 10, RemainDuration = 10 };
         map[0, 0]!.Effects.Add(gridEffect);
         queue.AddCharacter(a, 4, false);
 
         double elapsed = queue.TimeLapse();
 
-        Assert.Equal(1.5, elapsed, 3);
-        Assert.Equal(1.5, queue.TotalTime, 3);
-        Assert.Equal(2.5, queue.HardnessTime[a], 3);
-        Assert.Equal(1.5, map.LastElapsed, 3);
-        Assert.Equal(8.5, gridEffect.RemainDuration, 3);
+        Assert.Equal(4d, elapsed, 3);
+        Assert.Equal(4d, queue.TotalTime, 3);
+        Assert.Equal(0d, queue.HardnessTime[a], 3);
+        Assert.Equal(1, map.BeforeCalls);
+        Assert.Equal(0, map.AfterCalls);
+        Assert.Equal(10d, gridEffect.RemainDuration, 3);
     }
 
     [Fact]
@@ -142,7 +143,7 @@ public class TimeLapseSettlementTests
         public override int Height => 1;
         public override float Size => 1;
 
-        public double? ForcedElapsed { get; set; }
+        public bool SkipElapsed { get; set; }
 
         public int BeforeCalls { get; private set; }
 
@@ -157,13 +158,10 @@ public class TimeLapseSettlementTests
             return map;
         }
 
-        protected override void BeforeTimeElapsed(ref double timeToReduce)
+        protected override bool BeforeTimeElapsed(double timeToReduce)
         {
             BeforeCalls++;
-            if (ForcedElapsed.HasValue)
-            {
-                timeToReduce = ForcedElapsed.Value;
-            }
+            return !SkipElapsed;
         }
 
         protected override void AfterTimeElapsed(double timeToReduce)

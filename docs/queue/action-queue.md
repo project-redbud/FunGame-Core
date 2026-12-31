@@ -62,7 +62,7 @@
 
 `GamingQueue.cs` 的 `TimeLapse()` 推进量 = 队首硬直；若存在复活倒计时且更小，则取复活时间。随后统一结算全场：
 
-1. 快照本轮参与扣减的复活倒计时键；若加载了地图，每轮仅调用一次 `_map.OnTimeElapsed(timeToReduce)`，并以 `BeforeTimeElapsed(ref timeToReduce)` 调整后的值作为本轮统一流逝量；
+1. 快照本轮参与扣减的复活倒计时键；若加载了地图，每轮仅调用一次 `_map.OnTimeElapsed(timeToReduce)`；`BeforeTimeElapsed` 返回 `false` 时跳过本次地图的格子时间流逝结算（不扣格子特效，也不触发 `AfterTimeElapsed`），不影响全局推进；
 2. 更新 `TotalTime`；所有角色硬直减去推进量（负值告警并归 0），重新排序；
 3. 回血回蓝回能：`HP += HR * elapsed`、`MP += MR * elapsed`、`EP += ER * elapsed`（受特效 `BeforeApplyRecoveryAtTimeLapsing` 干预；`HROverride` / `MROverride` / `EROverride` 可覆盖对应回复量）；
 4. 技能 CD 递减、角色特效与格子特效持续时间递减、临时驱散状态恢复；角色特效结算后兜底清理 `ShieldOfEffects` 中特效已不在 `character.Effects` 的绑定；本轮新死亡角色保留在 `_eliminated` 中；

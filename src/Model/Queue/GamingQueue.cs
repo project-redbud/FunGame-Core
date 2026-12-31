@@ -979,11 +979,8 @@ namespace FunGame.Core.Model.Queue
             // 本轮只推进开始前已存在的复活倒计时，新死亡角色不被同一段流逝重复扣减
             Character[] tickingRespawns = [.. _respawnCountdown.Keys];
 
-            // 地图时间流逝每轮只结算一次，并允许 BeforeTimeElapsed 调整本次流逝量
-            if (_map != null)
-            {
-                timeToReduce = _map.OnTimeElapsed(timeToReduce);
-            }
+            // 地图时间流逝每轮只结算一次
+            _map?.OnTimeElapsed(timeToReduce);
 
             TotalTime = Calculation.Round2Digits(TotalTime + timeToReduce);
             WriteLine($"时间流逝：{timeToReduce}");

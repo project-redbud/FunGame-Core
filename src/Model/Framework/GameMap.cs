@@ -957,12 +957,13 @@ namespace FunGame.Core.Model.Framework
         }
 
         /// <summary>
-        /// 在事件流逝前处理
+        /// 在时间流逝前处理
         /// </summary>
-        /// <param name="timeToReduce"></param>
-        protected virtual void BeforeTimeElapsed(ref double timeToReduce)
+        /// <param name="timeToReduce">流逝的时间</param>
+        /// <returns>返回 false 时跳过本次地图的格子时间流逝结算</returns>
+        protected virtual bool BeforeTimeElapsed(double timeToReduce)
         {
-
+            return true;
         }
 
         /// <summary>
@@ -978,10 +979,9 @@ namespace FunGame.Core.Model.Framework
         /// 时间流逝时，处理格子上的特效
         /// </summary>
         /// <param name="timeToReduce">流逝的时间</param>
-        /// <returns>经 <see cref="BeforeTimeElapsed"/> 调整后的流逝时间</returns>
-        public double OnTimeElapsed(double timeToReduce)
+        public void OnTimeElapsed(double timeToReduce)
         {
-            BeforeTimeElapsed(ref timeToReduce);
+            if (!BeforeTimeElapsed(timeToReduce)) return;
 
             foreach (Grid grid in Grids.Values)
             {
@@ -1019,7 +1019,6 @@ namespace FunGame.Core.Model.Framework
             }
 
             AfterTimeElapsed(timeToReduce);
-            return timeToReduce;
         }
     }
 }

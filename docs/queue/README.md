@@ -64,7 +64,7 @@ TimeLapse()                      以队首硬直为单位推进全场：回复�
 | `HookContextAdvancedQueueTests` | 移动起点格、协同施法各阶段与归属、打断时的阶段与剩余吟唱时间 |
 | `SeedReproducibilityTests` | 队列统一使用 SplitMix64 随机源、多种子序列不同、固定输入下整局逐种子复现 |
 | `QueueRuleConfigTests` | 复活时间/硬直配置、金币分成与补偿、击杀播报四类虚方法 |
-| `TimeLapseSettlementTests` | 地图时间流逝单次与调整量、残留护盾兜底清理、死亡/复活倒计时边界 |
+| `TimeLapseSettlementTests` | 地图时间流逝单次与跳过、残留护盾兜底清理、死亡/复活倒计时边界 |
 | `EnergyRecoveryTests` | 时间流逝按 ER 回复 EP、上限钳制、回复钩子覆盖/取消、检查点记录 ER |
 | `HookContextMapTests` | 死亡格与致死伤害快照、协同行动上下文的申请信息与动作帧 |
 | `DecisionPointsTests` | 配额/成本/临时配额/协同扣点的精确数值 |
