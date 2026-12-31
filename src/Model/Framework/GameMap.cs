@@ -977,8 +977,9 @@ namespace FunGame.Core.Model.Framework
         /// <summary>
         /// 时间流逝时，处理格子上的特效
         /// </summary>
-        /// <param name="timeToReduce"></param>
-        public void OnTimeElapsed(double timeToReduce)
+        /// <param name="timeToReduce">流逝的时间</param>
+        /// <returns>经 <see cref="BeforeTimeElapsed"/> 调整后的流逝时间</returns>
+        public double OnTimeElapsed(double timeToReduce)
         {
             BeforeTimeElapsed(ref timeToReduce);
 
@@ -1018,6 +1019,7 @@ namespace FunGame.Core.Model.Framework
             }
 
             AfterTimeElapsed(timeToReduce);
+            return timeToReduce;
         }
     }
 }

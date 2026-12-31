@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 658 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 663 个运行用例、62 个测试类。包含测试用例的 C# 源文件共 54 个，另有 4 个夹具与辅助文件，共 58 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 27 | 2 | 25 | 255 | 363 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 28 | 2 | 26 | 260 | 368 |
 | [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 102 | 105 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
-| 合计 | 53 | 4 | 61 | 502 | 658 |
+| 合计 | 54 | 4 | 62 | 507 | 663 |
 
 ## 复核命令
 
@@ -61,6 +61,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `QueueRuleConfigTests` | [QueueRuleConfigTests.cs](../tests/FunGame.Core.Tests.Queue/QueueRuleConfigTests.cs) | 11 | 13 |
 | `SeedReproducibilityTests` | [SeedReproducibilityTests.cs](../tests/FunGame.Core.Tests.Queue/SeedReproducibilityTests.cs) | 3 | 13 |
 | `TeamQueueTests` | [TeamQueueTests.cs](../tests/FunGame.Core.Tests.Queue/TeamQueueTests.cs) | 6 | 6 |
+| `TimeLapseSettlementTests` | [TimeLapseSettlementTests.cs](../tests/FunGame.Core.Tests.Queue/TimeLapseSettlementTests.cs) | 5 | 5 |
 
 ## Combat
 
