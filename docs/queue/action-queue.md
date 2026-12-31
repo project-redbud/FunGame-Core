@@ -60,14 +60,14 @@
 
 ## 推进：`TimeLapse()`
 
-`GamingQueue.cs:860 TimeLapse()` 的推进量 = 队首硬直；若存在复活倒计时且更小，则取复活时间。
-推进后统一结算全场：
+`GamingQueue.cs` 的 `TimeLapse()` 推进量 = 队首硬直；若存在复活倒计时且更小，则取复活时间。随后统一结算全场：
 
-1. 所有角色硬直减去推进量（负值告警并归 0），重新排序；
-2. 回血回蓝回能：`HP += HR * elapsed`、`MP += MR * elapsed`、`EP += ER * elapsed`（受特效 `BeforeApplyRecoveryAtTimeLapsing` 干预；`HROverride` / `MROverride` / `EROverride` 可覆盖对应回复量）；
-3. 技能 CD 递减、特效持续时间递减、临时驱散状态恢复；
-4. 统计 `LiveRound` / `LiveTime` / 各项 `DamagePer*`；
-5. 复活倒计时结算与重新入队。
+1. 快照本轮参与扣减的复活倒计时键；若加载了地图，每轮仅调用一次 `_map.OnTimeElapsed(timeToReduce)`；`BeforeTimeElapsed` 返回 `false` 时跳过本次地图的格子时间流逝结算（不扣格子特效，也不触发 `AfterTimeElapsed`），不影响全局推进；
+2. 更新 `TotalTime`；所有角色硬直减去推进量（负值告警并归 0），重新排序；
+3. 回血回蓝回能：`HP += HR * elapsed`、`MP += MR * elapsed`、`EP += ER * elapsed`（受特效 `BeforeApplyRecoveryAtTimeLapsing` 干预；`HROverride` / `MROverride` / `EROverride` 可覆盖对应回复量）；
+4. 技能 CD 递减、角色特效与格子特效持续时间递减、临时驱散状态恢复；角色特效结算后兜底清理 `ShieldOfEffects` 中特效已不在 `character.Effects` 的绑定；本轮新死亡角色保留在 `_eliminated` 中；
+5. 统计 `LiveRound` / `LiveTime` / 各项 `DamagePer*`；仅扣减本轮开始前已存在的复活倒计时，归零后重新入队（本轮新死亡角色不被同一段流逝重复扣减）；
+6. 调用 `ProcessCharacterDeath()` 统一处理死亡结算。
 
 队列为空时返回 `0`（不会抛异常，可安全用于空队列探测）。
 

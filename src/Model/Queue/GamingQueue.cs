@@ -976,6 +976,12 @@ namespace FunGame.Core.Model.Queue
                 }
             }
 
+            // 本轮只推进开始前已存在的复活倒计时，新死亡角色不被同一段流逝重复扣减
+            Character[] tickingRespawns = [.. _respawnCountdown.Keys];
+
+            // 地图时间流逝每轮只结算一次
+            _map?.OnTimeElapsed(timeToReduce);
+
             TotalTime = Calculation.Round2Digits(TotalTime + timeToReduce);
             WriteLine($"时间流逝：{timeToReduce}");
 
@@ -1093,18 +1099,10 @@ namespace FunGame.Core.Model.Queue
                     }
                 }
 
-                // 处理地图上的特效
-                _map?.OnTimeElapsed(timeToReduce);
-
                 // 移除到时间的特效
                 Effect[] effects = [.. character.Effects.OrderByDescending(e => e.Priority)];
                 foreach (Effect effect in effects)
                 {
-                    if (!character.Shield.ShieldOfEffects.ContainsKey(effect))
-                    {
-                        character.Shield.RemoveShieldOfEffect(effect);
-                    }
-
                     if (effect.Level == 0)
                     {
                         character.Effects.Remove(effect);
@@ -1180,20 +1178,34 @@ namespace FunGame.Core.Model.Queue
                     effect.Dispel(effect.Source, character, !IsTeammate(character, effect.Source) && character != effect.Source);
                 }
 
+                // 兜底清理已脱离角色特效列表的护盾绑定
+                Effect[] staleShieldEffects = [.. character.Shield.ShieldOfEffects.Keys.Where(e => !character.Effects.Contains(e))];
+                foreach (Effect staleEffect in staleShieldEffects)
+                {
+                    character.Shield.RemoveShieldOfEffect(staleEffect);
+                }
+
                 // 还原临时驱散后的吟唱状态
                 if (character.CharacterState == CharacterState.Actionable && _castingSkills.ContainsKey(character))
                 {
                     character.CharacterState = CharacterState.Casting;
                 }
 
-                _eliminated.Remove(character);
+                // 本轮流逝中死亡的角色保留淘汰标记，仅清理已恢复存活且仍在队列中的陈旧标记
+                if (_queue.Contains(character) && character.HP > 0)
+                {
+                    _eliminated.Remove(character);
+                }
             }
 
             // 减少复活倒计时
-            Character[] willRespawns = [.. _respawnCountdown.Keys];
-            foreach (Character character in willRespawns)
+            foreach (Character character in tickingRespawns)
             {
-                _respawnCountdown[character] = Calculation.Round2Digits(_respawnCountdown[character] - timeToReduce);
+                if (!_respawnCountdown.TryGetValue(character, out double countdown))
+                {
+                    continue;
+                }
+                _respawnCountdown[character] = Calculation.Round2Digits(countdown - timeToReduce);
                 if (_respawnCountdown[character] <= 0)
                 {
                     SetCharacterRespawn(character);
