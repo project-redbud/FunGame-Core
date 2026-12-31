@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 654 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 658 个运行用例、61 个测试类。包含测试用例的 C# 源文件共 53 个，另有 4 个夹具与辅助文件，共 57 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 27 | 2 | 25 | 251 | 359 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 27 | 2 | 25 | 255 | 363 |
 | [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 102 | 105 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
-| 合计 | 53 | 4 | 61 | 498 | 654 |
+| 合计 | 53 | 4 | 61 | 502 | 658 |
 
 ## 复核命令
 
@@ -43,7 +43,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `AllTargetSelectionTests` | [AllTargetSelectionTests.cs](../tests/FunGame.Core.Tests.Queue/AllTargetSelectionTests.cs) | 14 | 25 |
 | `BossBattleDecisionTableTests` | [BossBattleDecisionTableTests.cs](../tests/FunGame.Core.Tests.Queue/BossBattleDecisionTableTests.cs) | 5 | 10 |
 | `CastingPlanningOptimizationTests` | [CastingPlanningOptimizationTests.cs](../tests/FunGame.Core.Tests.Queue/CastingPlanningOptimizationTests.cs) | 14 | 24 |
-| `CastTerminationTests` | [CastTerminationTests.cs](../tests/FunGame.Core.Tests.Queue/CastTerminationTests.cs) | 24 | 33 |
+| `CastTerminationTests` | [CastTerminationTests.cs](../tests/FunGame.Core.Tests.Queue/CastTerminationTests.cs) | 28 | 37 |
 | `ChainActionAITests` | [ChainActionAITests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionAITests.cs) | 14 | 19 |
 | `ChainActionCostRecordTests` | [ChainActionCostRecordTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionCostRecordTests.cs) | 1 | 2 |
 | `ChainActionRegressionTests` | [ChainActionRegressionTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionRegressionTests.cs) | 25 | 25 |

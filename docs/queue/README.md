@@ -2,7 +2,7 @@
 
 > **面向**：要改 `src/Model/Queue/`、`Model/Framework/DecisionPoints.cs` 的开发者。
 > **规则本身**（怎么玩）见文档站：[回合制系统](https://project-redbud.github.io/guide/turn-based)、[行动顺序表](https://project-redbud.github.io/guide/action-queue)。
-> **测试**：[`tests/FunGame.Core.Tests.Queue`](../../tests/FunGame.Core.Tests.Queue)（359 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Queue`](../../tests/FunGame.Core.Tests.Queue)（363 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -73,7 +73,7 @@ TimeLapse()                      以队首硬直为单位推进全场：回复�
 | `ChainActionSettlementTests` | 协同吟唱结算的正常回合语义、整回合接管、计数隔离与单次动作记录 |
 | `ChainActionAITests` | AI 协作方申请、手动回合确认、控制模式与申请者策略 |
 | `ChainActionCostRecordTests` | 协同技能与物品的逐次消耗、执行者和确认者归属及 JSON 往返 |
-| `CastTerminationTests`（33 个用例） | 普通/协同终止、失败重决、状态/奖励清理、重入与再次吟唱的原硬直顺延 |
+| `CastTerminationTests`（37 个用例） | 普通/协同终止、失败重决、状态/奖励清理、吟唱/预释放状态边界、重入与再次吟唱的原硬直顺延 |
 | `AIDecisionBaselineTests`、`AIPlanningTests` | 固定种子基线、无地图与地图规划、BOSS 与空表配置加载 |
 | `DecisionTableTests`、`DecisionTableBoundaryTests`、`DecisionTableRevalidationTests` | 策略构建、绑定、边界诊断与执行重验 |
 | `DecisionRiskBudgetTests` | 风险评分、规则预算分配、阶段隔离与截断诊断；分部测试分布在三个文件 |

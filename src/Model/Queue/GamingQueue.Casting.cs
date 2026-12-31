@@ -33,11 +33,12 @@ namespace FunGame.Core.Model.Queue
             bool hadSuper = _castingSuperSkills.Remove(caster, out Skill? superSkill);
             _deferredCastHardness.Remove(caster, out double deferredHardness);
             bool wasCasting = caster.CharacterState == CharacterState.Casting;
+            bool wasPreCastSuperSkill = caster.CharacterState == CharacterState.PreCastSuperSkill;
             bool hasCast = hadMagic || hadChain || hadSuper || wasCasting || reason == CastTerminationReason.MissingContext;
             bool lifecycleEnded = reason is CastTerminationReason.Death or CastTerminationReason.Removed;
             if (lifecycleEnded && _pendingCastFailure?.Actor == caster) _pendingCastFailure = null;
 
-            if (wasCasting || (lifecycleEnded && caster.CharacterState == CharacterState.PreCastSuperSkill))
+            if (wasCasting || (hadSuper && wasPreCastSuperSkill) || (lifecycleEnded && wasPreCastSuperSkill))
             {
                 caster.CharacterState = CharacterState.Actionable;
             }

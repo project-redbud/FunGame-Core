@@ -2129,8 +2129,8 @@ namespace FunGame.Core.Entity
             bool isCasting = CharacterState == CharacterState.Casting;
             bool isPreCastSuperSkill = CharacterState == CharacterState.PreCastSuperSkill;
 
-            // 预释放爆发技不可驱散，保持原状态
-            if (!isPreCastSuperSkill)
+            // 吟唱与预释放爆发技由各自生命周期结束时恢复状态，控制态刷新不覆盖
+            if (!isPreCastSuperSkill && !isCasting)
             {
                 if (isNotActionable)
                 {
@@ -2153,7 +2153,7 @@ namespace FunGame.Core.Entity
                     CharacterState = CharacterState.AttackRestricted;
                 }
 
-                if (!isControl && !isCasting)
+                if (!isControl)
                 {
                     CharacterState = CharacterState.Actionable;
                 }

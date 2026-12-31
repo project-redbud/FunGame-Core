@@ -2130,11 +2130,18 @@ namespace FunGame.Core.Model.Queue
                         // 结束预释放爆发技的状态
                         character.CharacterState = CharacterState.Actionable;
                         character.UpdateCharacterState();
-                        Skill skill = _castingSuperSkills[character];
+                        if (!_castingSuperSkills.Remove(character, out Skill? skill))
+                        {
+                            string failMsg = $"[ {character} ] 预释放爆发技上下文缺失，无法释放技能！";
+                            LastRound.OtherMessages.Add(failMsg);
+                            RecordCurrentActionFailure(failMsg);
+                            WriteLine(failMsg);
+                            if (baseTime == 0) baseTime = GameplayEquilibriumConstant.CastFailureHardnessTime;
+                            continue;
+                        }
                         LastRound.Skills[CharacterActionType.CastSuperSkill] = skill;
                         LastRound.AddEffectTriggered(character, skill);
                         _currentAction?.Skill = skill;
-                        _castingSuperSkills.Remove(character);
 
                         // 判断是否能够释放技能
                         if (CheckCanCast(character, skill, out double cost))
@@ -4738,7 +4745,7 @@ namespace FunGame.Core.Model.Queue
                 dp = new();
                 _decisionPoints[character] = dp;
             }
-            if (character.CharacterState == CharacterState.Casting)
+            if (character.CharacterState == CharacterState.Casting || _castingSkills.ContainsKey(character) || _chainCasts.ContainsKey(character))
             {
                 TerminateCast(character, CastTerminationReason.PreCastOverride, $"[ {character} ] 为预释放爆发技取消吟唱。");
             }

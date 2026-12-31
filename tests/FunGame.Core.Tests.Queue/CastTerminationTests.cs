@@ -418,6 +418,73 @@ public class CastTerminationTests
     }
 
     [Fact]
+    public void Casting_ControlStateRefreshDuringCast_PreservesCasting()
+    {
+        BattleFixture f = StartCast(false);
+        Effect control = new();
+
+        control.AddEffectStatesToCharacter(f.B, [CharacterState.BattleRestricted]);
+
+        Assert.Equal(CharacterState.Casting, f.B.CharacterState);
+
+        control.RemoveEffectStatesFromCharacter(f.B);
+
+        Assert.Equal(CharacterState.Casting, f.B.CharacterState);
+    }
+
+    [Fact]
+    public void PreCastSuperSkill_WithResidualCastingContext_TerminatesOldCast()
+    {
+        BattleFixture f = StartCast(false);
+        f.Points(f.B).CurrentDecisionPoints = 5;
+        f.B.CharacterState = CharacterState.Actionable;
+        Skill super = f.NewSkill(SkillType.SuperSkill, f.B);
+
+        f.Queue.SetCharacterPreCastSuperSkill(f.B, super);
+
+        Assert.Equal(CharacterState.PreCastSuperSkill, f.B.CharacterState);
+        Assert.Contains(f.Queue.LastRound.OtherMessages, message => message.Contains("为预释放爆发技取消吟唱"));
+    }
+
+    [Fact]
+    public void PreCastSuperSkill_ResidualCastWithControlDoesNotRelease()
+    {
+        BattleFixture f = StartCast(false);
+        Effect control = new();
+        control.AddEffectStatesToCharacter(f.B, [CharacterState.NotActionable]);
+        f.Points(f.B).CurrentDecisionPoints = 5;
+
+        f.Queue.SetCharacterPreCastSuperSkill(f.B, f.NewSkill(SkillType.SuperSkill, f.B));
+
+        Assert.Equal(CharacterState.NotActionable, f.B.CharacterState);
+        Assert.Contains(f.Queue.LastRound.OtherMessages, message => message.Contains("为预释放爆发技取消吟唱"));
+
+        control.RemoveEffectStatesFromCharacter(f.B);
+
+        Assert.Equal(CharacterState.Actionable, f.B.CharacterState);
+    }
+
+    [Fact]
+    public void CastSuperSkill_MissingContext_DoesNotThrow()
+    {
+        BattleFixture f = new();
+        f.B.CharacterState = CharacterState.PreCastSuperSkill;
+        f.Queue.AddCharacter(f.A, 10, false);
+        f.Queue.AddCharacter(f.B, 0, false);
+        CaptureSink sink = new();
+        f.Queue.RoundRecordSink = sink;
+
+        Exception? exception = Record.Exception(() => f.Run(f.B));
+
+        Assert.Null(exception);
+        ActionRecord failure = Assert.Single(sink.Actions);
+        Assert.False(failure.IsSuccess);
+        Assert.Contains("上下文缺失", failure.FailReason);
+        Assert.Equal(3d, failure.HardnessTime, 3);
+        Assert.NotEqual(CharacterState.PreCastSuperSkill, f.B.CharacterState);
+    }
+
+    [Fact]
     public void ImmuneCheckInterrupt_CannotReleaseCancelledMagic()
     {
         BattleFixture f = StartCast(true);
