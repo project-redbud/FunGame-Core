@@ -1,7 +1,7 @@
 ﻿# 伤害流水线
 
-> 上级：[战斗结算](README.md) ｜ 源码：`GamingQueue.cs` 的 `CalculatePhysicalDamage` / `CalculateMagicalDamage` / `DamageToEnemy`
-> 相关测试：`DamageCalculationTests`、`DamagePipelineTests`
+> 上级：[战斗结算](README.md) ｜ 源码：`GamingQueue.cs` 的 `CalculatePhysicalDamage` / `CalculateMagicalDamage` / `DamageToEnemy` / `LifeLossToTarget`
+> 相关测试：`DamageCalculationTests`、`DamagePipelineTests`、`LifeLossTests`
 
 ## 一句话结论
 
@@ -58,6 +58,17 @@
 
 `DamageContext` 另提供 `NestedDepth`（顶层 0，钩子内新发起的伤害逐层加 1，类型改写递归不额外加层）、`HitIndex` / `HitCount`（调用方显式声明的多段信息）和 `Record`（应用阶段完成后的 `DamageRecord` 拆解快照）。细节见[特效钩子](effects.md)。
 
+## 生命流失（LifeLossToTarget）
+
+生命流失不是伤害：`IGamingQueue.LifeLossToTarget(killer, target, loss, canKill = true, skill = null)` 与 `Effect.LifeLossToTarget(...)` 直接扣除目标生命值，**不经过**计算阶段、闪避、免疫、护盾、减伤、生命偷取与 EP 获取，也不触发任何 `DamageContext` 钩子或 `DamageToEnemyEvent`。
+
+- 目标已死亡、已淘汰或处于复活倒计时，或 `loss <= 0` 时不结算并返回 `0`；
+- 实际流失量按两位小数四舍五入且不超过目标可流失生命；`canKill = false` 时目标生命值最低保留 1 点；
+- 按 `DamageType.True` 计入伤害/受击统计与 `LastRound.Damages`，实时日志输出 `[ 目标 ] 流失了 X 点生命值！`；不增加 `_assistDetail` 伤害贡献；
+- 每次有效生命流失更新目标的 `KillingBlow`：`DamageType = True`、`MagicType = None`、`IsNormalAttack = false`、`IsLifeLoss = true`，并保留 `Skill` / `Item` / `Effect` 来源（直接调用队列时来源为空）；
+- `canKill = true` 且生命归零时设置 `LastRound.HasKill` 并调用 `DeathCalculation(killer, target)`；死亡即时流程（自杀、队友反补、击杀奖励、移出队列、淘汰标记、复活倒计时、死亡钩子）沿用现有逻辑，最终 `AfterDeathCalculation` / 胜负判定仍由 `ProcessCharacterDeath()` 边界处理；
+- 当前不提供 `LifeLossContext` 等钩子，也不支持免疫或减免生命流失。
+
 ## 坑
 
 1. **绕过计算阶段等于丢掉全部减伤/暴击**。直接调 `DamageToEnemy` 传入的是一个已经算完的数字，
@@ -93,3 +104,4 @@
 | `DebugLog_SplitsPhysicalReductionAndFixedReduction` / `DebugLog_SplitsMagicalReductionAndFixedReduction` | 调试日志将减伤拆为 `（减伤）` 与 `（固定减伤）` 两个加值 |
 | `DebugLog_SignedFixedReductionShowsIncrease` | 负固定减伤在日志中显示为 `+` 增伤 |
 | `DebugLog_FixedReductionIsCappedByDamageFloor` | 固定减伤超过百分比减伤后伤害时按实际扣除量记录 |
+| `LifeLossTests` | 生命流失绕过伤害管线与钩子、`canKill` 保留 1 点、`KillingBlow.IsLifeLoss`、致死/自杀分支与 `ProcessCharacterDeath` 边界 |

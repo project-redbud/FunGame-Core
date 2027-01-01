@@ -184,6 +184,17 @@ namespace FunGame.Core.Interface.Base
         public void HealToTarget(Character actor, Character target, double heal, bool canRespawn = false, bool triggerEffects = true, Skill? skill = null);
 
         /// <summary>
+        /// 对目标造成生命流失：不经过伤害计算、闪避、免疫、护盾、减伤与伤害钩子，直接扣除目标生命值
+        /// </summary>
+        /// <param name="killer">击杀归属者（实际致死时用于死亡结算与击杀奖励）</param>
+        /// <param name="target">目标</param>
+        /// <param name="loss">期望流失的生命值</param>
+        /// <param name="canKill">是否允许因此死亡；false 时生命值最低保留 1</param>
+        /// <param name="skill">来源技能，用于统计与死亡上下文</param>
+        /// <returns>实际流失的生命值（不超过目标可流失的生命值）</returns>
+        public double LifeLossToTarget(Character killer, Character target, double loss, bool canKill = true, Skill? skill = null);
+
+        /// <summary>
         /// 计算物理伤害
         /// </summary>
         /// <param name="actor"></param>

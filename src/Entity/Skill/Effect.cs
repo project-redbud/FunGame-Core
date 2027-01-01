@@ -1073,7 +1073,7 @@ namespace FunGame.Core.Entity
         /// <param name="triggerEffects"></param>
         public void HealToTarget(Character actor, Character target, double heal, bool canRespawn = false, bool triggerEffects = true)
         {
-            if (GamingQueue is FunGame.Core.Model.Queue.GamingQueue queue)
+            if (GamingQueue is Model.Queue.GamingQueue queue)
             {
                 queue.HealToTarget(actor, target, heal, canRespawn, triggerEffects, Skill, HealSourceKind.Unknown, this);
             }
@@ -1081,6 +1081,23 @@ namespace FunGame.Core.Entity
             {
                 GamingQueue?.HealToTarget(actor, target, heal, canRespawn, triggerEffects, Skill);
             }
+        }
+
+        /// <summary>
+        /// 对目标造成生命流失 [ 推荐使用此方法而不是自行扣除目标生命值 ]
+        /// </summary>
+        /// <param name="killer">击杀归属者（实际致死时用于死亡结算与击杀奖励）</param>
+        /// <param name="target">目标</param>
+        /// <param name="loss">期望流失的生命值</param>
+        /// <param name="canKill">是否允许因此死亡；false 时生命值最低保留 1</param>
+        /// <returns>实际流失的生命值</returns>
+        public double LifeLossToTarget(Character killer, Character target, double loss, bool canKill = true)
+        {
+            if (GamingQueue is Model.Queue.GamingQueue queue)
+            {
+                return queue.LifeLossToTarget(killer, target, loss, canKill, Skill, this);
+            }
+            return GamingQueue?.LifeLossToTarget(killer, target, loss, canKill, Skill) ?? 0;
         }
 
         /// <summary>

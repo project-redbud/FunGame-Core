@@ -61,7 +61,7 @@
 | `ShieldContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`IsNormalAttack` | `DamageToEnemy` 的各护盾结算点 |
 | `LifestealContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`IsNormalAttack`、`DamageType`、`MagicType` | 伤害应用阶段 |
 | `HealContext` | `SourceSkill`、`SourceItem`、`SourceEffect`、`SourceKind` | `HealToTarget` 的 `skill` 形参与特效入口；生命偷取路径标 `Lifesteal`，有技能时按 `skill.Item` 区分 `Skill`/`Item`，无技能但有来源特效时记 `Effect` |
-| `DeathContext` | `DeathGrid`、`DeathTime`、`KillingBlow` | 死亡结算与同队反补事件上下文；`KillingBlow` 取死亡前最近一次有效伤害，死亡处理后清除，复活时也清除 |
+| `DeathContext` | `DeathGrid`、`DeathTime`、`KillingBlow` | 死亡结算与同队反补事件上下文；`KillingBlow` 取死亡前最近一次有效伤害，死亡处理后清除，复活时也清除；生命流失写入的 `KillingBlow` 带 `IsLifeLoss = true` |
 | `ActionContext` | `Skill`、`Item`、`Targets`、`TurnActor`、`ChainActionRequestId`、`ActionIndex` | 按操作记录回填；没有对应记录时 `ActionIndex = 0` |
 
 `HealToTarget` 公开签名不变；队列内部重载额外接收来源分类与来源特效。直接调用队列公开入口且未提供技能或来源特效时，对应来源字段保持 null 或 `HealSourceKind.Unknown`。同队反补的死亡结算事件上下文同样带有 `KillingBlow`。

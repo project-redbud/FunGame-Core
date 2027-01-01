@@ -23,5 +23,11 @@ namespace FunGame.Core.Model.EffectContext
         DamageType DamageType,
         MagicType MagicType,
         double ActualDamage,
-        bool IsNormalAttack);
+        bool IsNormalAttack)
+    {
+        /// <summary>
+        /// 是否由生命流失造成（而非伤害结算）
+        /// </summary>
+        public bool IsLifeLoss { get; init; } = false;
+    }
 }
