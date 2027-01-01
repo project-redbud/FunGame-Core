@@ -119,9 +119,19 @@ namespace FunGame.Core.Model.Framework
         internal Dictionary<Effect, double> BeforeDamageBonus { get; set; } = [];
 
         /// <summary>
+        /// 乘区1 按百分比返回的加数系数（键为特效，值为比例系数）
+        /// </summary>
+        internal Dictionary<Effect, double> BeforeDamageBonusCoefficients { get; set; } = [];
+
+        /// <summary>
         /// 暴击伤害
         /// </summary>
         internal double CriticalDamage { get; set; } = 0;
+
+        /// <summary>
+        /// 暴击倍率（用于调试日志显示完整倍率）
+        /// </summary>
+        internal double CriticalMultiplier { get; set; } = 1;
 
         /// <summary>
         /// 伤害减免合计（百分比减伤与固定减伤）
@@ -134,6 +144,11 @@ namespace FunGame.Core.Model.Framework
         internal double PercentageDefenseReduction { get; set; } = 0;
 
         /// <summary>
+        /// 百分比减伤率（正为减伤，负为增伤，用于调试日志显示）
+        /// </summary>
+        internal double PercentageDefenseReductionRate { get; set; } = 0;
+
+        /// <summary>
         /// 固定减伤量（按最终伤害归零后的实际扣除值记录）
         /// </summary>
         internal double FixedDefenseReduction { get; set; } = 0;
@@ -142,6 +157,11 @@ namespace FunGame.Core.Model.Framework
         /// 特效伤害加成记录（乘区2：暴击和减伤计算后）
         /// </summary>
         internal Dictionary<Effect, double> AfterDamageBonus { get; set; } = [];
+
+        /// <summary>
+        /// 乘区2 按百分比返回的加数系数（键为特效，值为比例系数）
+        /// </summary>
+        internal Dictionary<Effect, double> AfterDamageBonusCoefficients { get; set; } = [];
 
         /// <summary>
         /// 魔法效能修正

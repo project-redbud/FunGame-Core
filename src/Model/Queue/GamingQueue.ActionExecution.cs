@@ -52,7 +52,7 @@ namespace FunGame.Core.Model.Queue
                 _currentAction.EPCost = magic ? 0 : cost;
                 _currentAction.SkillCD = skill.RealCD;
             }
-            WriteLine($"[ {actor} ] 消耗了 {cost:0.##} 点{(magic ? "魔法值" : "能量")}，释放了 [ {skill.Name} ]！{skill.Slogan}");
+            WriteLine($"{GetActionActorLabel(actor)}消耗了 {cost:0.##} 点{(magic ? "魔法值" : "能量")}，释放了 [ {skill.Name} ]！{skill.Slogan}");
             SkillCastContext castCtx = new(this, actor)
             {
                 DP = dp,
@@ -76,7 +76,7 @@ namespace FunGame.Core.Model.Queue
 
         private void ExecuteItemEffects(Item item, Character character, DecisionPoints dp, Skill skill, List<Character> targets, List<Grid> grids, double costMP, double costEP)
         {
-            WriteLine($"[ {character} ] 使用了物品 [ {item.Name} ]！");
+            WriteLine($"{GetActionActorLabel(character)}使用了物品 [ {item.Name} ]！");
             item.ReduceTimesAndRemove();
             if (item.IsReduceTimesAfterUse && item.RemainUseTimes == 0)
             {
@@ -96,7 +96,7 @@ namespace FunGame.Core.Model.Queue
                 skill.Enable = false;
             }
 
-            string line = $"[ {character} ] ";
+            string line = GetActionActorLabel(character);
             List<string> costParts = [];
             if (costMP > 0)
             {

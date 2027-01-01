@@ -2277,7 +2277,7 @@ namespace FunGame.Core.Model.Queue
                         IReadOnlyList<ChainActionRequest> pending = GetPendingChainActions(character);
                         Guid? requestId = SelectChainActionEvent?.Invoke(character, pending);
                         if (requestId is null && isAI) requestId = AI?.SelectChainAction(character);
-                        ChainActionResult result = requestId is Guid id ? ConfirmChainAction(character, id, inActionLoop: true) : new(false, "没有选择可执行的协同行动申请。");
+                        ChainActionResult result = requestId is Guid id ? ConfirmChainAction(character, id, inActionLoop: true) : FailChainAction(character, "没有选择可执行的协同行动申请。");
                         if (result.IsSuccess)
                         {
                             baseTime += GameplayEquilibriumConstant.ChainActionHardnessTime;
@@ -2926,13 +2926,14 @@ namespace FunGame.Core.Model.Queue
             ctx.MagicType = magicType;
             ctx.DamageResult = damageResult;
             ctx.IsEvaded = isEvaded;
+            Dictionary<Effect, double> afterDamageBonusCoefficients = [];
             if (options.TriggerEffects)
             {
                 // 真实伤害跳过伤害加成区间
                 if (damageType != DamageType.True)
                 {
                     ctx.TotalDamageBonus = totalDamageBonus;
-                    damageResult = TriggerAlterActualDamageAfterCalculation(actor, enemy, ctx, damageResult);
+                    (damageResult, afterDamageBonusCoefficients) = TriggerAlterActualDamageAfterCalculation(actor, enemy, ctx, damageResult, damage);
                     damage += totalDamageBonus.Sum(kv => kv.Value);
                     ctx.Damage = damage;
                     ctx.DamageResult = damageResult;
@@ -2944,6 +2945,7 @@ namespace FunGame.Core.Model.Queue
                 }
             }
             options.AfterDamageBonus = totalDamageBonus;
+            options.AfterDamageBonusCoefficients = afterDamageBonusCoefficients;
 
             // 魔法效能乘区
             if (options.IsMagicSkill)
@@ -3181,19 +3183,11 @@ namespace FunGame.Core.Model.Queue
                     strDamageMessage = applyDamageCtx.OriginalMessage;
                     if (IsDebug)
                     {
-                        string strBeforeBonus = "";
-                        if (options.BeforeDamageBonus.Count > 0)
-                        {
-                            strBeforeBonus = string.Join("", options.BeforeDamageBonus.Select(kv => $"{(kv.Value >= 0 ? " + " : " - ")}{Math.Abs(kv.Value):0.##}（{kv.Key.Name}）"));
-                        }
-                        string strDefenseReduction = options.PercentageDefenseReduction == 0 ? "" : ($"{(options.PercentageDefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.PercentageDefenseReduction):0.##}（减伤）");
+                        string strBeforeBonus = FormatDamageBonus(options.BeforeDamageBonus, options.BeforeDamageBonusCoefficients);
+                        string strDefenseReduction = options.PercentageDefenseReduction == 0 ? "" : ($"{(options.PercentageDefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.PercentageDefenseReduction):0.##}（减伤：{options.PercentageDefenseReductionRate * 100:0.##}%）");
                         string strFixedDefenseReduction = options.FixedDefenseReduction == 0 ? "" : ($"{(options.FixedDefenseReduction >= 0 ? " - " : " + ")}{Math.Abs(options.FixedDefenseReduction):0.##}（固定减伤）");
-                        string strCriticalDamage = options.CriticalDamage == 0 ? "" : ($"{(options.CriticalDamage >= 0 ? " + " : " - ")}{Math.Abs(options.CriticalDamage):0.##}（暴击）");
-                        string strAfterBonus = "";
-                        if (options.AfterDamageBonus.Count > 0)
-                        {
-                            strAfterBonus = string.Join("", options.AfterDamageBonus.Select(kv => $"{(kv.Value >= 0 ? " + " : " - ")}{Math.Abs(kv.Value):0.##}（{kv.Key.Name}）"));
-                        }
+                        string strCriticalDamage = options.CriticalDamage == 0 ? "" : ($"{(options.CriticalDamage >= 0 ? " + " : " - ")}{Math.Abs(options.CriticalDamage):0.##}（暴击：{options.CriticalMultiplier * 100:0.##}%）");
+                        string strAfterBonus = FormatDamageBonus(options.AfterDamageBonus, options.AfterDamageBonusCoefficients);
                         string strMagicEfficacyDamage = options.MagicEfficacyDamage == 0 ? "" : ($"{(options.MagicEfficacyDamage >= 0 ? " + " : " - ")}{Math.Abs(options.MagicEfficacyDamage):0.##}（魔法效能：{options.MagicEfficacy * 100:0.##}%）");
                         string strShieldReduction = options.ShieldReduction == 0 ? "" : ($"{(options.ShieldReduction >= 0 ? " - " : " + ")}{Math.Abs(options.ShieldReduction):0.##}（护盾）");
                         strDamageMessage += $"【{options.ExpectedDamage:0.##}（基础）{strBeforeBonus}{strDefenseReduction}{strFixedDefenseReduction}{strCriticalDamage}{strAfterBonus}{strMagicEfficacyDamage}{strShieldReduction} = {options.ActualDamage:0.##} 点{damageTypeString}】";
@@ -3323,6 +3317,23 @@ namespace FunGame.Core.Model.Queue
                 LastRound.HasKill = true;
                 DeathCalculation(actor, enemy);
             }
+        }
+
+        /// <summary>
+        /// 格式化调试日志中的特效增减加数；按百分比返回的加数附带系数
+        /// </summary>
+        /// <param name="bonuses">特效实际增减金额</param>
+        /// <param name="coefficients">特效返回的百分比系数</param>
+        /// <returns>拼接后的日志文本</returns>
+        private static string FormatDamageBonus(Dictionary<Effect, double> bonuses, Dictionary<Effect, double> coefficients)
+        {
+            return string.Join("", bonuses.Select(kv =>
+            {
+                string label = coefficients.TryGetValue(kv.Key, out double coefficient)
+                    ? $"{kv.Key.Name}：{coefficient * 100:0.##}%"
+                    : kv.Key.Name;
+                return $"{(kv.Value >= 0 ? " + " : " - ")}{Math.Abs(kv.Value):0.##}（{label}）";
+            }));
         }
 
         /// <summary>
@@ -4274,6 +4285,7 @@ namespace FunGame.Core.Model.Queue
             DamageType damageType = DamageType.Physical;
             MagicType magicType = MagicType.None;
             Dictionary<Effect, double> totalDamageBonus = [];
+            Dictionary<Effect, double> beforeDamageBonusCoefficients = [];
             // 本次伤害结算共用的快照，伤害应用阶段（DamageToEnemy）将复用同一实例
             DamageContext ctx = GetDamageContext(options, actor, enemy);
             ctx.Damage = expectedDamage;
@@ -4306,11 +4318,12 @@ namespace FunGame.Core.Model.Queue
                 }
 
                 ctx.TotalDamageBonus = totalDamageBonus;
-                TriggerAlterExpectedDamageBeforeCalculation(actor, enemy, EffectsOf(actor, enemy), ctx, totalDamageBonus);
+                beforeDamageBonusCoefficients = TriggerAlterExpectedDamageBeforeCalculation(actor, enemy, EffectsOf(actor, enemy), ctx, totalDamageBonus, expectedDamage);
                 expectedDamage += totalDamageBonus.Sum(kv => kv.Value);
                 ctx.Damage = expectedDamage;
             }
             options.BeforeDamageBonus = totalDamageBonus;
+            options.BeforeDamageBonusCoefficients = beforeDamageBonusCoefficients;
 
             double dice = Random.NextDouble();
             double throwingBonus = 0;
@@ -4360,6 +4373,7 @@ namespace FunGame.Core.Model.Queue
 
                 // 固定减伤与百分比减伤在同一减伤区间结算
                 finalDamage = Math.Max(0, damageAfterPercentage - enemy.FPDR);
+                options.PercentageDefenseReductionRate = physicalDamageReduction;
                 options.PercentageDefenseReduction = expectedDamage - damageAfterPercentage;
                 options.FixedDefenseReduction = damageAfterPercentage - finalDamage;
                 options.DefenseReduction = expectedDamage - finalDamage;
@@ -4378,6 +4392,7 @@ namespace FunGame.Core.Model.Queue
                     if (dice < (actor.CritRate + throwingBonus))
                     {
                         options.CriticalDamage = finalDamage * (actor.CritDMG - 1);
+                        options.CriticalMultiplier = actor.CritDMG;
                         finalDamage *= actor.CritDMG; // 暴击伤害倍率加成
                         ctx.Damage = finalDamage;
                         WriteLine("暴击生效！！");
@@ -4410,6 +4425,7 @@ namespace FunGame.Core.Model.Queue
             if (options.ExpectedDamage == 0) options.ExpectedDamage = expectedDamage;
             DamageType damageType = DamageType.Magical;
             Dictionary<Effect, double> totalDamageBonus = [];
+            Dictionary<Effect, double> beforeDamageBonusCoefficients = [];
             // 本次伤害结算共用的快照，伤害应用阶段（DamageToEnemy）将复用同一实例
             DamageContext ctx = GetDamageContext(options, actor, enemy);
             ctx.Damage = expectedDamage;
@@ -4442,11 +4458,12 @@ namespace FunGame.Core.Model.Queue
                 }
 
                 ctx.TotalDamageBonus = totalDamageBonus;
-                TriggerAlterExpectedDamageBeforeCalculation(actor, enemy, EffectsOf(actor, enemy), ctx, totalDamageBonus);
+                beforeDamageBonusCoefficients = TriggerAlterExpectedDamageBeforeCalculation(actor, enemy, EffectsOf(actor, enemy), ctx, totalDamageBonus, expectedDamage);
                 expectedDamage += totalDamageBonus.Sum(kv => kv.Value);
                 ctx.Damage = expectedDamage;
             }
             options.BeforeDamageBonus = totalDamageBonus;
+            options.BeforeDamageBonusCoefficients = beforeDamageBonusCoefficients;
 
             double dice = Random.NextDouble();
             double throwingBonus = 0;
@@ -4487,6 +4504,7 @@ namespace FunGame.Core.Model.Queue
 
                 // 最终的魔法伤害
                 finalDamage = Math.Max(0, damageAfterPercentage - enemy.FMDR);
+                options.PercentageDefenseReductionRate = MDF;
                 options.PercentageDefenseReduction = expectedDamage - damageAfterPercentage;
                 options.FixedDefenseReduction = damageAfterPercentage - finalDamage;
                 options.DefenseReduction = expectedDamage - finalDamage;
@@ -4505,6 +4523,7 @@ namespace FunGame.Core.Model.Queue
                     if (dice < (actor.CritRate + throwingBonus))
                     {
                         options.CriticalDamage = finalDamage * (actor.CritDMG - 1);
+                        options.CriticalMultiplier = actor.CritDMG;
                         finalDamage *= actor.CritDMG; // 暴击伤害倍率加成
                         ctx.Damage = finalDamage;
                         WriteLine("暴击生效！！");

@@ -232,6 +232,28 @@ namespace FunGame.Core.Model.Queue
         }
 
         /// <summary>
+        /// 生成行动执行者的日志前缀；协同执行时附带协调者
+        /// </summary>
+        /// <param name="actor">实际执行动作的角色</param>
+        /// <returns>以空格或逗号结尾的前缀</returns>
+        internal string GetActionActorLabel(Character actor)
+        {
+            if (_currentAction is { ChainActionRequestId: not null, TurnActor: Character coordinator } && actor != coordinator)
+            {
+                return $"[ {actor} ] 由 [ {coordinator} ] 协调，";
+            }
+            return $"[ {actor} ] ";
+        }
+
+        private ChainActionResult FailChainAction(Character turnActor, string reason)
+        {
+            string failMsg = $"[ {turnActor} ] 协同行动失败：{reason}";
+            LastRound.OtherMessages.Add(failMsg);
+            WriteLine(failMsg);
+            return new(false, reason);
+        }
+
+        /// <summary>
         /// 在协调方回合内重验并消耗双方预算；接管回合的宿主负责确认硬直与回合收尾。
         /// </summary>
         /// <param name="turnActor">当前回合的协调方</param>
@@ -241,13 +263,13 @@ namespace FunGame.Core.Model.Queue
 
         private ChainActionResult ConfirmChainAction(Character turnActor, Guid requestId, bool inActionLoop)
         {
-            if (_executingChainAction) return new(false, "协同行动正在执行。");
-            if (!_chainRequests.TryGetValue(requestId, out ChainActionRequest? request) || request.TurnActor != turnActor) return new(false, "申请不存在或不属于当前角色。");
+            if (_executingChainAction) return FailChainAction(turnActor, "协同行动正在执行。");
+            if (!_chainRequests.TryGetValue(requestId, out ChainActionRequest? request) || request.TurnActor != turnActor) return FailChainAction(turnActor, "申请不存在或不属于当前角色。");
             string failure = ValidateChainAction(request, out List<Character> targets, out List<Grid> grids);
             if (failure != "")
             {
                 _chainRequests.Remove(requestId);
-                return new(false, failure);
+                return FailChainAction(turnActor, failure);
             }
             _chainRequests.Remove(requestId);
             _executingChainAction = true;
@@ -261,6 +283,9 @@ namespace FunGame.Core.Model.Queue
             confirmation.TurnActor = turnActor;
             confirmation.ChainActor = request.Actor;
             confirmation.ChainActionRequestId = requestId;
+            string confirmMsg = $"[ {turnActor} ] 已同意 [ {request.Actor} ] 的协同行动申请。";
+            confirmation.Messages.Add(confirmMsg);
+            WriteLine(confirmMsg);
             DecisionPoints ownerDP = _decisionPoints[turnActor], dp = _decisionPoints[request.Actor];
             int ownerCost = ownerDP.GetActionPointCost(CharacterActionType.ChainAction);
             int actorCost = dp.GetActionPointCost(request.ActionType, request.Skill, chainAction: true);

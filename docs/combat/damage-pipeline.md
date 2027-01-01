@@ -37,7 +37,7 @@
 - **闪避**只对普通攻击生效：`if (isNormalAttack && options.CalculateEvade)`；
 - **暴击**：`final *= actor.CritDMG`，返回 `DamageResult.Critical`；`CritRate` 为 0 时必然不暴击；
 - 物理与魔法的百分比减伤、固定减伤都在同一减伤区间结算，随后才进入暴击；`PhysicalPenetration` 为 1 时物理百分比减伤归零，但 `FPDR` 仍会扣除；
-- `options.DefenseReduction` 保持百分比与固定减伤的合计，供 `DamageRecord` 使用；调试文本使用 `PercentageDefenseReduction` 与 `FixedDefenseReduction` 拆成 `（减伤）` 与 `（固定减伤）` 两个加值，固定减伤按最终伤害归零后的实际扣除值记录，负值显示为 `+`；
+- `options.DefenseReduction` 保持百分比与固定减伤的合计，供 `DamageRecord` 使用；调试文本将减伤拆成 `（减伤：xx%）` 与 `（固定减伤）`，其中减伤率取 `PercentageDefenseReductionRate`（正为减伤、负为增伤，符号与金额加数相反），固定减伤按最终伤害归零后的实际扣除值记录，负值显示为 `+`；
 - `DEFPenetration`、`DEFPenetrationPercentage`、`PhysicalPenetration`、`MagicalPenetration` 均不允许负值，避免反向增加目标防御；`FPDR`/`FMDR` 允许负值，负值会使受到的对应类型伤害增加。
 
 ## 应用阶段的开关
@@ -57,6 +57,16 @@
 钩子中的 `DamageContext` 通过 `SourceSkill`、`SourceItem`、`SourceEffect` 记录本次伤害来源，并由 `IsMagicSkill`、`TriggerEffectsEnabled` 反映本次选项；`Effect.DamageToEnemy` 会把自身写入 `SourceEffect`。直接调用 `DamageToEnemy` 且未提供 `options.Skill` 时来源字段为空。
 
 `DamageContext` 另提供 `NestedDepth`（顶层 0，钩子内新发起的伤害逐层加 1，类型改写递归不额外加层）、`HitIndex` / `HitCount`（调用方显式声明的多段信息）和 `Record`（应用阶段完成后的 `DamageRecord` 拆解快照）。细节见[特效钩子](effects.md)。
+
+## 调试日志与百分比系数
+
+`IsDebug` 开启时，`DamageToEnemy` 的伤害拆解按实际结算顺序输出：基础 → 计算前加成 → 百分比减伤 → 固定减伤 → 暴击 → 计算后加成 → 魔法效能 → 护盾。
+
+- 特效可在 `AlterExpectedDamageBeforeCalculation` / `AlterActualDamageAfterCalculation` 返回前设置 `DamageContext.IsPercentage = true`，返回比例系数（如 `0.12` 表示 +12%，`-0.18` 表示 -18%）。队列在每次特效调用前重置该标志，按进入该钩子时的伤害基数折算为实际增量；同一钩子内多个系数均按该基数线性叠加；
+- 百分比加数在日志中显示为 `（名称：12%）`，固定值加数不带百分比；`DamageCalculationOptions.BeforeDamageBonusCoefficients` / `AfterDamageBonusCoefficients` 仅供内部调试记录，`DamageRecord` 与 `BeforeDamageBonus` / `AfterDamageBonus` 仍保存实际金额；
+- 暴击显示完整倍率 `（暴击：203.1%）`（取 `CriticalMultiplier`），魔法效能显示完整倍率 `（魔法效能：164.44%）`；
+- 减伤显示减伤率，方向与金额符号相反：正减伤输出 `- 141.3（减伤：26.9%）`，负减伤（如 `PDR < 0`）输出 `+ 347.1（减伤：-30%）`；
+- 固定减伤与护盾仅显示金额；未经过 `Calculate*Damage` 的结算（真实伤害、`NeedCalculate = false`、直接调用 `DamageToEnemy`）不推导系数，保持现有金额输出。
 
 ## 生命流失（LifeLossToTarget）
 
@@ -104,4 +114,5 @@
 | `DebugLog_SplitsPhysicalReductionAndFixedReduction` / `DebugLog_SplitsMagicalReductionAndFixedReduction` | 调试日志将减伤拆为 `（减伤）` 与 `（固定减伤）` 两个加值 |
 | `DebugLog_SignedFixedReductionShowsIncrease` | 负固定减伤在日志中显示为 `+` 增伤 |
 | `DebugLog_FixedReductionIsCappedByDamageFloor` | 固定减伤超过百分比减伤后伤害时按实际扣除量记录 |
+| `DamageDebugLogTests` | 前后百分比加成系数折算与日志、负减伤率、暴击/魔法效能完整倍率、标志在特效间重置与旧绝对加数兼容 |
 | `LifeLossTests` | 生命流失绕过伤害管线与钩子、`canKill` 保留 1 点、`KillingBlow.IsLifeLoss`、致死/自杀分支与 `ProcessCharacterDeath` 边界 |

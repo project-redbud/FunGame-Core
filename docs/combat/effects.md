@@ -68,7 +68,7 @@
 
 ## 进阶语义：嵌套、多段、施法阶段与低频上下文
 
-新增字段均为事件时刻的只读快照（`internal set`），未显式声明或无法取得时为 `null` / `0`，不用于伪造推断值。
+除 `DamageContext.IsPercentage` 外，新增字段均为事件时刻的只读快照（`internal set`），未显式声明或无法取得时为 `null` / `0`，不用于伪造推断值。
 
 ### 伤害域
 
@@ -78,6 +78,7 @@
 | `DamageCalculationOptions.HitIndex` / `HitCount` | 多段技能当前段索引（从 0 开始）与总段数，由调用方显式声明，未声明为 `null`；Core 不按调用次数自动累加 |
 | `DamageContext.HitIndex` / `HitCount` | 从 `DamageCalculationOptions` 透传 |
 | `DamageContext.Record` | 伤害应用阶段完成后的 `DamageRecord` 拆解快照；计算阶段与未经过队列的上下文为 `null`；与 `DamageCalculationOptions.GetDamageRecord` 同源，按只读使用 |
+| `DamageContext.IsPercentage` | 可写标志：为 `true` 时本次 `AlterExpectedDamageBeforeCalculation` / `AlterActualDamageAfterCalculation` 返回的增量按百分比系数解释，队列按进入该钩子前的伤害基数折算实际金额并记录系数供调试日志显示；每次特效调用前重置，默认 `false` 表示绝对金额 |
 
 ### 施法域
 

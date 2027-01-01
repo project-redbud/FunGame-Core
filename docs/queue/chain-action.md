@@ -1,7 +1,7 @@
 # 协同行动
 
 > 上级：[队列与回合](README.md) ｜ 源码：`src/Model/Queue/GamingQueue.ChainAction.cs`、`GamingQueue.cs` 的回合循环挂钩
-> 相关测试：`ChainActionTests`、`ChainActionRegressionTests`、`ChainActionAITests`、`ChainActionSettlementTests`
+> 相关测试：`ChainActionTests`、`ChainActionLogTests`、`ChainActionRegressionTests`、`ChainActionAITests`、`ChainActionSettlementTests`、`ChainActionCostRecordTests`
 
 协同行动将当前正常回合的角色 A 与实际动作执行者 B 分开。A 确认申请，B 使用自己延续的预算执行动作，随后继续由 A 决策。
 
@@ -87,6 +87,13 @@ queue.SelectChainActionEvent += (actor, pending) =>
 
 这些字段支持 `Snapshot()` 和 JSON 往返，并通过 `DefaultRoundRecordSink` 自动外发。`ActionRecord.ToString()` 显示确认者及实际执行者，`RoundRecordRenderer` 直接使用该输出。回合级字典作为聚合数据；需要准确归属和双方成本的消费者应读取 `RoundRecord.Actions`。
 
+日志与归档共用同一套操作记录：
+
+- 确认成功输出一次 `[ A ] 已同意 [ B ] 的协同行动申请。`，写入确认记录的 `ActionRecord.Messages` 并同步到实时日志，不重复写入 `RoundRecord.OtherMessages`；
+- 确认失败（申请不存在、所属回合结束、预算/配额/目标/射程失效、执行中重入等）以及主循环未选择申请时输出 `[ A ] 协同行动失败：{原因}`，写入 `LastRound.OtherMessages` 与实时日志；当前失败操作记录同时保留 `FailReason`；
+- 协同执行期间，普攻、技能/魔法与物品（含物品技能）的实时日志统一使用 `[ B ] 由 [ A ] 协调，` 前缀；动作、资源消耗、伤害与击杀仍归实际执行者 B，协调者只获得非伤害助攻关联；
+- `ActionRecord` / `RoundRecord` 的结构化归属字段保持不变，日志只是其可读渲染；`ActionRecord.ToString()` / `RoundRecord.ToString()` 与实时日志使用相同关键词。
+
 在每次正常行动决策前，`WillSubmitChainActions` 调度当前连续同队区间内由 AI 控制的可行动协作方提交申请，与当前回合角色是否由 AI 控制无关。召唤物沿用主人托管判定，手动控制的协作方由宿主显式提交。已有有效申请保持不变；没有申请时使用协作方自己的敌我列表、预算与策略，通过 `AIController.DecideAIAction` 评估普攻、技能与物品，只评估其当前格，不移动。当前回合角色仍可作为协同辅助技能的目标。
 
 申请在 `DecideActionEvent` 之前准备好，手动回合由玩家自行选择是否确认；忽略申请不执行、不扣费。宿主行动决策事件优先；宿主未选择行动时，AI 优先确认第一份有效申请，再评估自己的普通行动。每次行动后重新检查连续位置、状态、预算、配额、资源和射程，因此同一队友可以在仍符合资格时再次提交。申请与确认均不补充预算；技能预算恰好等于成本时也参与评估，协同爆发技按正常爆发技成本执行。关闭 `EnableAI`、整回合事件接管及吟唱结算均不自动提交。预算保留策略由宿主或 AI 扩展自行实现。申请 ID 与回合 ID 只用于生命周期校验，不参与战斗随机数源。
@@ -105,5 +112,6 @@ dotnet test tests/FunGame.Core.Tests.Queue/FunGame.Core.Tests.Queue.csproj -c Re
 | `ChainActionRegressionTests`（25 条） | 连续位置与控制态占位、申请替换/撤回/到期、队列重验、预算隔离与跨回合扣减、双方硬直、配额与资源失败、重复确认与钩子重入、协同魔法的成功/打断/目标失效/资源失败/死亡、预释放取消吟唱、召唤物、地图射程与空地魔法、物品消耗、击杀与辅助归属、记录快照与 JSON、AI 确认，以及普通技能与魔法的回归 |
 | `ChainActionAITests`（19 条） | AI 协作方申请与确认、多次协同、技能类型与精确预算、连续位置与预算过滤、原地射程、宿主优先级、手动回合主动确认与忽略申请、申请者策略及手动协作方隔离 |
 | `ChainActionSettlementTests`（11 条） | 结算回合事件、计数、奖励、特效钩子、预算与旧计数隔离、整回合接管、公开确认契约，以及记录和外发的单次硬直/吟唱时间 |
+| `ChainActionLogTests`（8 条） | 确认/失败日志与归档、主循环未选择失败、AI 自动协同确认，以及协同普攻/技能/魔法/物品的日志前缀与无重复输出 |
 
 改协同行动相关代码前，先看这些用例的期望值；决策点与配额的精确数值另见 `DecisionPointsTests`。

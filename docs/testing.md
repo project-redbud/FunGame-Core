@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 677 个运行用例、63 个测试类。包含测试用例的 C# 源文件共 55 个，另有 4 个夹具与辅助文件，共 59 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 692 个运行用例、65 个测试类。包含测试用例的 C# 源文件共 57 个，另有 4 个夹具与辅助文件，共 61 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -15,11 +15,11 @@
 
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 28 | 2 | 26 | 260 | 368 |
-| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 10 | 1 | 10 | 115 | 119 |
+| [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 29 | 2 | 27 | 268 | 376 |
+| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 11 | 1 | 11 | 122 | 126 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
-| 合计 | 55 | 4 | 63 | 520 | 677 |
+| 合计 | 57 | 4 | 65 | 535 | 692 |
 
 ## 复核命令
 
@@ -46,6 +46,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `CastTerminationTests` | [CastTerminationTests.cs](../tests/FunGame.Core.Tests.Queue/CastTerminationTests.cs) | 28 | 37 |
 | `ChainActionAITests` | [ChainActionAITests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionAITests.cs) | 14 | 19 |
 | `ChainActionCostRecordTests` | [ChainActionCostRecordTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionCostRecordTests.cs) | 1 | 2 |
+| `ChainActionLogTests` | [ChainActionLogTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionLogTests.cs) | 8 | 8 |
 | `ChainActionRegressionTests` | [ChainActionRegressionTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionRegressionTests.cs) | 25 | 25 |
 | `ChainActionSettlementTests` | [ChainActionSettlementTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionSettlementTests.cs) | 11 | 11 |
 | `ChainActionTests` | [ChainActionTests.cs](../tests/FunGame.Core.Tests.Queue/ChainActionTests.cs) | 14 | 14 |
@@ -68,6 +69,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | 测试类 | 源文件 | 方法数 | 运行用例 |
 | --- | --- | ---: | ---: |
 | `DamageCalculationTests` | [DamageCalculationTests.cs](../tests/FunGame.Core.Tests.Combat/DamageCalculationTests.cs) | 24 | 24 |
+| `DamageDebugLogTests` | [DamageDebugLogTests.cs](../tests/FunGame.Core.Tests.Combat/DamageDebugLogTests.cs) | 7 | 7 |
 | `DamagePipelineTests` | [DamagePipelineTests.cs](../tests/FunGame.Core.Tests.Combat/DamagePipelineTests.cs) | 20 | 20 |
 | `EffectTests` | [EffectTests.cs](../tests/FunGame.Core.Tests.Combat/EffectTests.cs) | 11 | 11 |
 | `ExemptionRulesTests` | [ExemptionRulesTests.cs](../tests/FunGame.Core.Tests.Combat/ExemptionRulesTests.cs) | 6 | 6 |
