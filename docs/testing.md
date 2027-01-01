@@ -2,7 +2,7 @@
 
 > 上级：[设计文档](README.md)
 
-本索引对应当前解决方案的四个 xUnit 项目，共 663 个运行用例、62 个测试类。包含测试用例的 C# 源文件共 54 个，另有 4 个夹具与辅助文件，共 58 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
+本索引对应当前解决方案的四个 xUnit 项目，共 677 个运行用例、63 个测试类。包含测试用例的 C# 源文件共 55 个，另有 4 个夹具与辅助文件，共 59 个测试目录下的 C# 文件；不计 bin / obj 生成文件。
 
 ## 统计口径
 
@@ -16,10 +16,10 @@
 | 项目 | 含用例源文件 | 夹具 / 辅助文件 | 测试类 | 测试方法 | 运行用例 |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | [Tests.Queue](../tests/FunGame.Core.Tests.Queue) | 28 | 2 | 26 | 260 | 368 |
-| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 9 | 1 | 9 | 102 | 105 |
+| [Tests.Combat](../tests/FunGame.Core.Tests.Combat) | 10 | 1 | 10 | 115 | 119 |
 | [Tests.Entities](../tests/FunGame.Core.Tests.Entities) | 7 | 1 | 7 | 66 | 87 |
 | [Tests.Infrastructure](../tests/FunGame.Core.Tests.Infrastructure) | 10 | 0 | 20 | 79 | 103 |
-| 合计 | 54 | 4 | 62 | 507 | 663 |
+| 合计 | 55 | 4 | 63 | 520 | 677 |
 
 ## 复核命令
 
@@ -74,6 +74,7 @@ dotnet test FunGame.Core.slnx -c Release --no-build --list-tests
 | `HookContextAdvancedTests` | [HookContextAdvancedTests.cs](../tests/FunGame.Core.Tests.Combat/HookContextAdvancedTests.cs) | 11 | 11 |
 | `HookContextTests` | [HookContextTests.cs](../tests/FunGame.Core.Tests.Combat/HookContextTests.cs) | 8 | 8 |
 | `ItemCastRecordTests` | [ItemCastRecordTests.cs](../tests/FunGame.Core.Tests.Combat/ItemCastRecordTests.cs) | 1 | 4 |
+| `LifeLossTests` | [LifeLossTests.cs](../tests/FunGame.Core.Tests.Combat/LifeLossTests.cs) | 13 | 14 |
 | `NormalAttackTests` | [NormalAttackTests.cs](../tests/FunGame.Core.Tests.Combat/NormalAttackTests.cs) | 9 | 9 |
 | `SkillCastTests` | [SkillCastTests.cs](../tests/FunGame.Core.Tests.Combat/SkillCastTests.cs) | 12 | 12 |
 

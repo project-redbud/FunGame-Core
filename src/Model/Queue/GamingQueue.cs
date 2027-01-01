@@ -3680,6 +3680,60 @@ namespace FunGame.Core.Model.Queue
             });
         }
 
+        /// <summary>
+        /// 对目标造成生命流失
+        /// </summary>
+        /// <param name="killer">击杀归属者（实际致死时用于死亡结算与击杀奖励）</param>
+        /// <param name="target">目标</param>
+        /// <param name="loss">期望流失的生命值</param>
+        /// <param name="canKill">是否允许因此死亡；false 时生命值最低保留 1</param>
+        /// <param name="skill">来源技能，用于统计与死亡上下文</param>
+        /// <returns>实际流失的生命值（不超过目标可流失的生命值）</returns>
+        public double LifeLossToTarget(Character killer, Character target, double loss, bool canKill = true, Skill? skill = null)
+        {
+            return LifeLossToTarget(killer, target, loss, canKill, skill, null);
+        }
+
+        /// <summary>
+        /// 对目标造成生命流失并指定来源特效
+        /// <para>供特效入口传递来源；公开调用方使用不带来源特效的入口</para>
+        /// </summary>
+        /// <param name="killer">击杀归属者（实际致死时用于死亡结算与击杀奖励）</param>
+        /// <param name="target">目标</param>
+        /// <param name="loss">期望流失的生命值</param>
+        /// <param name="canKill">是否允许因此死亡；false 时生命值最低保留 1</param>
+        /// <param name="skill">来源技能，用于统计与死亡上下文</param>
+        /// <param name="sourceEffect">来源特效；非特效调用时为 null</param>
+        /// <returns>实际流失的生命值（不超过目标可流失的生命值）</returns>
+        internal double LifeLossToTarget(Character killer, Character target, double loss, bool canKill, Skill? skill, Effect? sourceEffect)
+        {
+            if (target.HP <= 0 || loss <= 0) return 0;
+            if (_eliminated.Contains(target) || _respawnCountdown.ContainsKey(target)) return 0;
+
+            double maxLoss = canKill ? target.HP : Math.Max(0, target.HP - 1);
+            double actual = Calculation.Round2Digits(Math.Min(loss, maxLoss));
+            if (actual > maxLoss) actual = maxLoss;
+            if (actual <= 0) return 0;
+
+            target.HP = Calculation.Round2Digits(target.HP - actual);
+
+            _lastEffectiveDamages[target] = new KillingBlow(killer, skill, skill?.Item, sourceEffect, DamageType.True, MagicType.None, actual, false)
+            {
+                IsLifeLoss = true
+            };
+
+            CalculateCharacterDamageStatistics(killer, target, actual, DamageType.True, actual);
+            WriteLine($"[ {target} ] 流失了 {actual:0.##} 点生命值！");
+
+            if (target.HP <= 0 && canKill && !_eliminated.Contains(target) && !_respawnCountdown.ContainsKey(target))
+            {
+                LastRound.HasKill = true;
+                DeathCalculation(killer, target);
+            }
+
+            return actual;
+        }
+
         #endregion
 
         #region 回合内-辅助方法
