@@ -212,7 +212,7 @@ public class DamagePipelineTests
         (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: 100);
 
         Assert.Equal(400d, damage, 3);
-        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤：50%） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -221,7 +221,7 @@ public class DamagePipelineTests
         (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: -100);
 
         Assert.Equal(600d, damage, 3);
-        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） + 100（固定减伤） = 600 点", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤：50%） + 100（固定减伤） = 600 点", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -230,7 +230,7 @@ public class DamagePipelineTests
         (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 240, fpdr: 10000);
 
         Assert.Equal(0d, damage, 3);
-        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 500（固定减伤） = 0 点", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤：50%） - 500（固定减伤） = 0 点", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public class DamagePipelineTests
         (double damage, List<string> lines) = CaptureDamageLog(1000, defense: 0, fpdr: 0, magical: true, resistance: .5, fmdr: 100);
 
         Assert.Equal(400d, damage, 3);
-        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.Contains("1000（基础） - 500（减伤：50%） - 100（固定减伤） = 400 点", StringComparison.Ordinal));
     }
 
     private static (double Damage, List<string> Lines) CaptureDamageLog(double expected, double defense, double fpdr, bool magical = false, double resistance = 0, double fmdr = 0)

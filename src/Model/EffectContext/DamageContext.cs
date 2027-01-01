@@ -67,6 +67,12 @@ namespace FunGame.Core.Model.EffectContext
         public Dictionary<Effect, double> TotalDamageBonus { get; internal set; } = [];
 
         /// <summary>
+        /// 本次特效返回的增减值是否按百分比系数解释
+        /// <para/>默认 false 表示绝对金额；特效可在返回前设为 true 并返回比例系数（如 0.12 表示 +12%），队列按进入钩子时的伤害基数折算实际增量，每次特效调用前重置
+        /// </summary>
+        public bool IsPercentage { get; set; } = false;
+
+        /// <summary>
         /// 基础能量获取值
         /// </summary>
         public double BaseEP { get; internal set; } = 0;

@@ -2,7 +2,7 @@
 
 > **面向**：要改伤害公式、技能施放、特效钩子的开发者。
 > **规则本身**见文档站：[伤害计算](https://project-redbud.github.io/guide/damage)、[技能系统](https://project-redbud.github.io/guide/skills)、[特效系统](https://project-redbud.github.io/guide/effects)。
-> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（119 个用例；[统计与文件索引](../testing.md)）
+> **测试**：[`tests/FunGame.Core.Tests.Combat`](../../tests/FunGame.Core.Tests.Combat)（126 个用例；[统计与文件索引](../testing.md)）
 
 ## 本模块文档
 
@@ -51,6 +51,7 @@
 | `HookContextTests` | 伤害/护盾/偷取/治疗/死亡上下文的来源字段、动作上下文与动作帧快照 |
 | `HookContextAdvancedTests` | 嵌套伤害层级、多段元数据、应用后拆解快照、施法阶段与协同归属及低频上下文字段 |
 | `DamagePipelineTests` | 护盾吸收与分桶、免疫分支、生命偷取、EP 获取、致死与助攻、治疗上限、调试日志减伤拆分 |
+| `DamageDebugLogTests` | 调试日志的百分比加成系数、负减伤率、暴击/魔法效能完整倍率、标志重置与旧绝对加数兼容 |
 | `LifeLossTests` | 生命流失绕过伤害管线与钩子、`canKill` 保留 1 点生命、统计与 `KillingBlow.IsLifeLoss`、致死/自杀分支、`ProcessCharacterDeath` 边界 |
 | `SkillCastTests` | 战技/爆发技/魔法的资源与冷却、候选列表过滤、回合归档与统计 |
 | `EffectTests` | 特效挂载去重、状态推导、驱散/豁免标志、`SkillSet` 映射 |

@@ -60,10 +60,11 @@ internal sealed class BattleFixture
     public Character C = QueueTestHelper.NewCharacter("C");
     public Character D = QueueTestHelper.NewCharacter("D");
     public TeamGamingQueue Queue { get; }
+    public List<string> Lines { get; } = [];
 
     public BattleFixture(bool continuous = false, bool mapMode = false)
     {
-        Queue = new([A, B, C, D], _ => { }, mapMode ? new TestMap() : null, seed: QueueTestHelper.Seed);
+        Queue = new([A, B, C, D], Lines.Add, mapMode ? new TestMap() : null, seed: QueueTestHelper.Seed);
         Queue.AddTeam("T1", [A, B, C]);
         Queue.AddTeam("T2", [D]);
         Queue.AddCharacter(A, 0, false);

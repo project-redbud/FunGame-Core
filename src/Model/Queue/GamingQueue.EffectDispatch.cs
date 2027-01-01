@@ -437,22 +437,39 @@ namespace FunGame.Core.Model.Queue
 
         /// <summary>
         /// 触发 AlterActualDamageAfterCalculation：DamageDelta(SUM) 逐特效记入 ctx.TotalDamageBonus，IsEvaded(OR) 改写返回结果
+        /// <para>特效可通过 DamageContext.IsPercentage 返回百分比系数，按进入钩子时的伤害基数折算为实际增量并记录系数</para>
         /// </summary>
-        private DamageResult TriggerAlterActualDamageAfterCalculation(Character actor, Character enemy, DamageContext ctx, DamageResult damageResult)
+        private (DamageResult Result, Dictionary<Effect, double> Coefficients) TriggerAlterActualDamageAfterCalculation(Character actor, Character enemy, DamageContext ctx, DamageResult damageResult, double baseDamage)
         {
+            Dictionary<Effect, double> coefficients = [];
             foreach (Effect effect in EffectsOf(actor, enemy))
             {
                 FireEffect(effect, nameof(Effect.AlterActualDamageAfterCalculation), e =>
                 {
+                    ctx.IsPercentage = false;
                     AlterActualDamageResult result = e.AlterActualDamageAfterCalculation(ctx);
-                    if (result.DamageDelta != 0) ctx.TotalDamageBonus[e] = result.DamageDelta;
+                    bool isPercentage = ctx.IsPercentage;
+                    ctx.IsPercentage = false;
+                    double delta = result.DamageDelta;
+                    if (delta != 0)
+                    {
+                        if (isPercentage)
+                        {
+                            ctx.TotalDamageBonus[e] = baseDamage * delta;
+                            coefficients[e] = delta;
+                        }
+                        else
+                        {
+                            ctx.TotalDamageBonus[e] = delta;
+                        }
+                    }
                     if (result.IsEvaded)
                     {
                         damageResult = DamageResult.Evaded;
                     }
                 }, actor, enemy);
             }
-            return damageResult;
+            return (damageResult, coefficients);
         }
 
         /// <summary>
@@ -630,17 +647,34 @@ namespace FunGame.Core.Model.Queue
 
         /// <summary>
         /// 触发 AlterExpectedDamageBeforeCalculation（共用本次结算的 <paramref name="ctx"/>），加成逐特效记入 totalDamageBonus
+        /// <para>特效可通过 DamageContext.IsPercentage 返回百分比系数，按进入钩子时的伤害基数折算为实际增量并记录系数</para>
         /// </summary>
-        private void TriggerAlterExpectedDamageBeforeCalculation(Character actor, Character enemy, Effect[] effects, DamageContext ctx, Dictionary<Effect, double> totalDamageBonus)
+        private Dictionary<Effect, double> TriggerAlterExpectedDamageBeforeCalculation(Character actor, Character enemy, Effect[] effects, DamageContext ctx, Dictionary<Effect, double> totalDamageBonus, double baseDamage)
         {
+            Dictionary<Effect, double> coefficients = [];
             foreach (Effect effect in effects)
             {
                 FireEffect(effect, nameof(Effect.AlterExpectedDamageBeforeCalculation), e =>
                 {
+                    ctx.IsPercentage = false;
                     double damageBonus = e.AlterExpectedDamageBeforeCalculation(ctx);
-                    if (damageBonus != 0) totalDamageBonus[e] = damageBonus;
+                    bool isPercentage = ctx.IsPercentage;
+                    ctx.IsPercentage = false;
+                    if (damageBonus != 0)
+                    {
+                        if (isPercentage)
+                        {
+                            totalDamageBonus[e] = baseDamage * damageBonus;
+                            coefficients[e] = damageBonus;
+                        }
+                        else
+                        {
+                            totalDamageBonus[e] = damageBonus;
+                        }
+                    }
                 }, actor, enemy);
             }
+            return coefficients;
         }
 
         /// <summary>
